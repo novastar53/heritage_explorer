@@ -10,6 +10,11 @@ google_lists/*.csv   (Google Maps list exports)
         │  convert.py  (Playwright scrapes lat/lng from each place URL)
         ▼
 processed/<list>.json   (one per list, with name / lat / lng / url / note / tags)
+        ▲
+external/<source>.json  (Wikidata designations, imported ASI/state/university lists —
+        │                written by sources/*.py adapters, same record shape)
+        │  convert.py merge: dedup by place ID, then name+proximity matching
+        ▼
 processed/all.json      (combined, deduplicated; compact urls + place IDs + eras)
 processed/eras.json     (era keys + labels, chronological — feeds the era filter)
 processed/duplicates.csv (dedup audit: same-name places within 200 m, coord drift)
@@ -31,6 +36,41 @@ playwright install chromium
 python convert.py                # scrape any new places (cached), rebuild all.json
 python convert.py --merge-only   # just rebuild processed/all.json from existing JSON
 ```
+
+## External sources (ASI, state boards, Wikidata…)
+
+Lists beyond your own Google Maps exports live in `external/`, one JSON per
+source, in the same record shape. Two adapters produce them:
+
+- **`sources/wikidata.py`** — fetches heritage designations from Wikidata via
+  one SPARQL query: Monuments of National Importance (ASI), State Protected
+  Monuments, UNESCO World Heritage Sites, plus disabled-by-default extras
+  (Kolkata/Pune municipal grades, West Bengal Heritage Commission, Railways
+  heritage…). Toggle them in `DESIGNATIONS`. Records carry a Wikipedia/
+  Wikidata source link, the state (shown as the note), and a per-item era
+  derived from the inception date where Wikidata has one.
+
+  ```bash
+  python sources/wikidata.py && python convert.py --merge-only
+  ```
+
+  The WDQS endpoint sometimes rate-limits to 1 req/min; the script waits it
+  out and never overwrites an existing file with an empty result.
+
+- **`sources/import_csv.py`** — the catch-all for anything you can get into a
+  CSV or GeoJSON: ASI circle lists, state archaeology board notifications,
+  university department gazetteers. Column names are matched loosely
+  (name/title/monument, lat/latitude, lng/lon/longitude…):
+
+  ```bash
+  python sources/import_csv.py asi_aurangabad.csv --category "asi aurangabad circle"
+  python convert.py --merge-only
+  ```
+
+The merge dedups external records against your Google places by normalized
+name within 200 m, so e.g. the Wikidata entry for a fort already in your
+lists becomes one marker with both categories, the ASI designation, and the
+source link.
 
 Scraped results are cached in `places_cache.json` keyed by Google Place ID, so
 re-runs only visit new places. Failures are listed in `processed/failed.csv`.

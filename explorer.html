@@ -564,7 +564,12 @@ function renderDetails(p, info) {
     `<span class="chip" style="background:${catColors.get(c) || '#888'}">${escapeHtml(c)}</span>`).join('');
   const note = p.note ? `<div class="popup-note">${escapeHtml(p.note)}</div>` : '';
   let html = `<div class="popup-name" style="font-size:16px;padding-right:20px">${escapeHtml(p.name)}</div>${chips}${note}`;
-  if (p.url) html += `<div style="margin:8px 0"><a href="${escapeHtml(p.url)}" target="_blank" rel="noopener">Open in Google Maps ↗</a></div>`;
+  if (p.url || p.source_url) {
+    html += `<div style="margin:8px 0">`;
+    if (p.url) html += `<a href="${escapeHtml(p.url)}" target="_blank" rel="noopener">Open in Google Maps ↗</a>`;
+    if (p.source_url) html += `${p.url ? ' · ' : ''}<a href="${escapeHtml(p.source_url)}" target="_blank" rel="noopener">${escapeHtml(p.source_label || 'Source')} ↗</a>`;
+    html += `</div>`;
+  }
 
   if (info.wiki) {
     if (info.wiki.extract) html += `<div class="wiki-extract">${escapeHtml(info.wiki.extract)}</div>`;

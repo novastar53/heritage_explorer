@@ -28,6 +28,7 @@ MAX_CONCURRENT = 8   # be polite; Google Maps will throttle aggressive scraping
 MAX_RETRIES = 3
 CACHE_FILE = "places_cache.json"
 PROCESSED_DIR = "processed"
+EXTERNAL_DIR = "external"
 FAILED_FILE = os.path.join(PROCESSED_DIR, "failed.csv")
 
 PLACE_ID_RE = re.compile(r'1s(0x[0-9a-fA-F]+:0x[0-9a-fA-F]+)')
@@ -130,14 +131,14 @@ def compact_url(url, place_id):
     """Shortest stable Google Maps link for a place. The second half of the
     hex place ID is the feature's cid, and https://www.google.com/maps?cid=N
     opens the exact place page (~50 bytes vs ~250 for a full share URL).
-    Falls back to the original URL minus tracking query params."""
+    URLs without a place ID (external sources, raw pins) are kept as-is."""
     pid = place_id or extract_place_id(url)
     if pid:
         try:
             return f"https://www.google.com/maps?cid={int(pid.split(':')[1], 16)}"
         except (ValueError, IndexError):
             pass
-    return (url or "").split('?')[0]
+    return url or ""
 
 
 def cache_key_for(url):
@@ -311,55 +312,124 @@ def audit_duplicates(merged, drift_rows):
         print(f"⚠️  {len(rows)} suspected duplicates / coord drift — see {DUPLICATES_FILE}")
 
 
-def merge_processed():
-    """Build processed/all.json from per-list JSONs, deduplicating across lists.
-
-    A place in both 'forts of india' and 'Favorite Forts in India' becomes one
-    record with categories: ['favorite forts of india', 'forts of india'].
-    Also writes processed/eras.json (era keys present, in chronological order)
-    and processed/duplicates.csv (dedup audit).
-    """
-    merged = {}
-    drift_rows = []
-    for path in sorted(glob.glob(os.path.join(PROCESSED_DIR, "*.json"))):
-        if os.path.basename(path) in ("all.json", "eras.json"):
-            continue
-        category = canonical_category(os.path.splitext(os.path.basename(path))[0])
-        with open(path, 'r', encoding='utf-8') as f:
-            data = json.load(f)
-        for rec in data:
-            lat, lng = rec.get('lat'), rec.get('lng')
-            pid = rec.get('place_id') or extract_place_id(rec.get('url'))
-            key = pid or (f"{lat:.4f},{lng:.4f}" if lat and lng else None)
-            if key is None:
+def iter_source_records():
+    """Yield (category, record) from scraped Google lists (processed/) and
+    external sources (external/, written by sources/*.py adapters)."""
+    for d in (PROCESSED_DIR, EXTERNAL_DIR):
+        for path in sorted(glob.glob(os.path.join(d, "*.json"))):
+            if os.path.basename(path) in ("all.json", "eras.json"):
                 continue
-            if key in merged:
-                if category not in merged[key]["categories"]:
-                    merged[key]["categories"].append(category)
-                # Same place scraped from two lists should land on the same
-                # coordinates; big drift means one scrape resolved wrong.
-                m = merged[key]
-                if lat and lng and m['lat'] and m['lng'] and haversine_m(m['lat'], m['lng'], lat, lng) > 50:
-                    drift_rows.append(['coord-drift', m['name'], rec.get('name'),
-                                       '|'.join(m['categories']), category,
-                                       m['lat'], m['lng'],
-                                       round(haversine_m(m['lat'], m['lng'], lat, lng), 1),
-                                       m['url'], rec.get('url')])
-            else:
-                merged[key] = {
-                    "name": rec.get("name"),
-                    "lat": lat,
-                    "lng": lng,
-                    "url": compact_url(rec.get("url"), pid),
-                    "pid": pid,
-                    "note": rec.get("note", ""),
-                    "tags": rec.get("tags", ""),
-                    "categories": [category],
-                }
+            category = canonical_category(os.path.splitext(os.path.basename(path))[0])
+            with open(path, 'r', encoding='utf-8') as f:
+                data = json.load(f)
+            for rec in data:
+                yield category, rec
+
+
+MATCH_CELL = 0.002      # ~220 m grid cells for name+proximity matching
+MATCH_RADIUS_M = 200
+
+
+def merge_processed():
+    """Build processed/all.json from per-list and external JSONs, deduplicating.
+
+    Identity: Google place ID when known, else the source's ext_id, else
+    rounded coordinates. Records without a place ID (external sources like
+    Wikidata or imported lists) are additionally matched against existing
+    records by same normalized name within 200 m, so an ASI/Wikidata entry
+    for a fort you already have from Google becomes one record with both
+    categories. Also writes processed/eras.json and duplicates.csv.
+    """
+    buffered = []
+    for category, rec in iter_source_records():
+        pid = rec.get('place_id') or extract_place_id(rec.get('url'))
+        buffered.append((category, rec, pid))
+
+    merged = {}   # key -> record
+    grid = {}     # coarse cell -> [keys], for name+proximity matching
+    drift_rows = []
+
+    def grid_add(key, rec):
+        if rec.get('lat') is None or rec.get('lng') is None:
+            return
+        cell = (int(rec['lat'] / MATCH_CELL), int(rec['lng'] / MATCH_CELL))
+        grid.setdefault(cell, []).append(key)
+
+    def find_match(rec):
+        """Key of an existing record that is the same physical place (same
+        normalized name within MATCH_RADIUS_M), or None."""
+        if rec.get('lat') is None or rec.get('lng') is None:
+            return None
+        want = norm_name(rec.get('name'))
+        if not want:
+            return None
+        cy, cx = int(rec['lat'] / MATCH_CELL), int(rec['lng'] / MATCH_CELL)
+        best, best_d = None, MATCH_RADIUS_M
+        for dy in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                for key in grid.get((cy + dy, cx + dx), []):
+                    m = merged[key]
+                    if norm_name(m['name']) != want:
+                        continue
+                    d = haversine_m(m['lat'], m['lng'], rec['lat'], rec['lng'])
+                    if d < best_d:
+                        best, best_d = key, d
+        return best
+
+    def absorb(target, rec, category):
+        if category not in target['categories']:
+            target['categories'].append(category)
+        target['_eras'] |= set(rec.get('eras') or []) | set(CATEGORY_ERAS.get(category, []))
+        for f in ('ext_id', 'source_url', 'source_label'):
+            if not target.get(f) and rec.get(f):
+                target[f] = rec[f]
+        for f in ('note', 'tags'):
+            if not target.get(f) and rec.get(f):
+                target[f] = rec[f]
+
+    # Records with a Google place ID first, so external records match onto them.
+    for category, rec, pid in sorted(buffered, key=lambda t: t[2] is None):
+        lat, lng = rec.get('lat'), rec.get('lng')
+        key = pid or rec.get('ext_id') or (f"{lat:.4f},{lng:.4f}" if lat and lng else None)
+        if key is None:
+            continue
+        if key in merged:
+            m = merged[key]
+            absorb(m, rec, category)
+            # Same place scraped from two lists should land on the same
+            # coordinates; big drift means one scrape resolved wrong.
+            if lat and lng and m['lat'] and m['lng'] and haversine_m(m['lat'], m['lng'], lat, lng) > 50:
+                drift_rows.append(['coord-drift', m['name'], rec.get('name'),
+                                   '|'.join(m['categories']), category,
+                                   m['lat'], m['lng'],
+                                   round(haversine_m(m['lat'], m['lng'], lat, lng), 1),
+                                   m['url'], rec.get('url')])
+            continue
+        if not pid:
+            match = find_match(rec)
+            if match:
+                absorb(merged[match], rec, category)
+                continue
+        new = {
+            "name": rec.get("name"),
+            "lat": lat,
+            "lng": lng,
+            "url": compact_url(rec.get("url"), pid),
+            "pid": pid,
+            "note": rec.get("note", ""),
+            "tags": rec.get("tags", ""),
+            "categories": [category],
+            "_eras": set(rec.get('eras') or []) | set(CATEGORY_ERAS.get(category, [])),
+        }
+        for f in ('ext_id', 'source_url', 'source_label'):
+            if rec.get(f):
+                new[f] = rec[f]
+        merged[key] = new
+        grid_add(key, new)
 
     era_order = [k for k, _ in ERA_ORDER]
     for rec in merged.values():
-        eras = {e for c in rec['categories'] for e in CATEGORY_ERAS.get(c, [])}
+        eras = rec.pop('_eras')
         rec['eras'] = sorted(eras, key=era_order.index) if eras else ['unclassified']
 
     all_places = sorted(merged.values(), key=lambda r: (r["categories"][0], r["name"] or ""))

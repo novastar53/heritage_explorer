@@ -1,0 +1,708 @@
+[
+  {
+    "name": "Sundarbans National Park",
+    "lat": 21.75,
+    "lng": 88.75,
+    "url": "https://www.google.com/maps?q=21.75,88.75",
+    "ext_id": "Q532440",
+    "source_url": "https://en.wikipedia.org/wiki/Sundarbans_National_Park",
+    "source_label": "Wikipedia",
+    "note": "South 24 Parganas district",
+    "tags": "",
+    "eras": [
+      "modern"
+    ]
+  },
+  {
+    "name": "iron pillar of Delhi",
+    "lat": 28.524655555,
+    "lng": 77.185069444,
+    "url": "https://www.google.com/maps?q=28.524655555,77.185069444",
+    "ext_id": "Q543419",
+    "source_url": "https://en.wikipedia.org/wiki/Iron_pillar_of_Delhi",
+    "source_label": "Wikipedia",
+    "note": "South Delhi district",
+    "tags": "",
+    "eras": [
+      "ancient"
+    ]
+  },
+  {
+    "name": "Jantar Mantar",
+    "lat": 26.924722222,
+    "lng": 75.825,
+    "url": "https://www.google.com/maps?q=26.924722222,75.825",
+    "ext_id": "Q508634",
+    "source_url": "https://en.wikipedia.org/wiki/Jantar_Mantar,_Jaipur",
+    "source_label": "Wikipedia",
+    "note": "Jaipur district",
+    "tags": "",
+    "eras": [
+      "late-medieval"
+    ]
+  },
+  {
+    "name": "Jaipur",
+    "lat": 26.915,
+    "lng": 75.82,
+    "url": "https://www.google.com/maps?q=26.915,75.82",
+    "ext_id": "Q66485",
+    "source_url": "https://en.wikipedia.org/wiki/Jaipur",
+    "source_label": "Wikipedia",
+    "note": "Jaipur district",
+    "tags": "",
+    "eras": [
+      "late-medieval"
+    ]
+  },
+  {
+    "name": "Fatehpur Sikri",
+    "lat": 27.091111111,
+    "lng": 77.661111111,
+    "url": "https://www.google.com/maps?q=27.091111111,77.661111111",
+    "ext_id": "Q179046",
+    "source_url": "https://en.wikipedia.org/wiki/Fatehpur_Sikri",
+    "source_label": "Wikipedia",
+    "note": "Agra district",
+    "tags": "",
+    "eras": [
+      "late-medieval"
+    ]
+  },
+  {
+    "name": "Kevladev National Park",
+    "lat": 27.166667,
+    "lng": 77.516667,
+    "url": "https://www.google.com/maps?q=27.166667,77.516667",
+    "ext_id": "Q235878",
+    "source_url": "https://en.wikipedia.org/wiki/Keoladeo_National_Park",
+    "source_label": "Wikipedia",
+    "note": "Bharatpur district",
+    "tags": "",
+    "eras": [
+      "modern"
+    ]
+  },
+  {
+    "name": "Chhatrapati Shivaji Maharaj Terminus",
+    "lat": 18.9398,
+    "lng": 72.8355,
+    "url": "https://www.google.com/maps?q=18.9398,72.8355",
+    "ext_id": "Q235884",
+    "source_url": "https://en.wikipedia.org/wiki/Chhatrapati_Shivaji_Terminus",
+    "source_label": "Wikipedia",
+    "note": "Mumbai City district",
+    "tags": "",
+    "eras": []
+  },
+  {
+    "name": "Sarnath",
+    "lat": 25.381111111,
+    "lng": 83.021388888,
+    "url": "https://www.google.com/maps?q=25.381111111,83.021388888",
+    "ext_id": "Q324394",
+    "source_url": "https://en.wikipedia.org/wiki/Sarnath",
+    "source_label": "Wikipedia",
+    "note": "Varanasi district",
+    "tags": "",
+    "eras": []
+  },
+  {
+    "name": "Bhimbetka rock shelters",
+    "lat": 22.93863333,
+    "lng": 77.61438056,
+    "url": "https://www.google.com/maps?q=22.93863333,77.61438056",
+    "ext_id": "Q331603",
+    "source_url": "https://en.wikipedia.org/wiki/Bhimbetka_rock_shelters",
+    "source_label": "Wikipedia",
+    "note": "Raisen district",
+    "tags": "",
+    "eras": []
+  },
+  {
+    "name": "Khajuraho Group of Monuments",
+    "lat": 24.85222,
+    "lng": 79.92222,
+    "url": "https://www.google.com/maps?q=24.85222,79.92222",
+    "ext_id": "Q167298",
+    "source_url": "https://en.wikipedia.org/wiki/Khajuraho_Group_of_Monuments",
+    "source_label": "Wikipedia",
+    "note": "Chhatarpur district",
+    "tags": "",
+    "eras": []
+  },
+  {
+    "name": "Agra Fort",
+    "lat": 27.179583333,
+    "lng": 78.021297222,
+    "url": "https://www.google.com/maps?q=27.179583333,78.021297222",
+    "ext_id": "Q171857",
+    "source_url": "https://en.wikipedia.org/wiki/Agra_Fort",
+    "source_label": "Wikipedia",
+    "note": "Agra district",
+    "tags": "",
+    "eras": [
+      "late-medieval"
+    ]
+  },
+  {
+    "name": "Sanchi",
+    "lat": 23.47944444,
+    "lng": 77.73972222,
+    "url": "https://www.google.com/maps?q=23.47944444,77.73972222",
+    "ext_id": "Q181123",
+    "source_url": "https://en.wikipedia.org/wiki/Sanchi_Stupa",
+    "source_label": "Wikipedia",
+    "note": "Raisen district",
+    "tags": "",
+    "eras": []
+  },
+  {
+    "name": "Ajanta Caves",
+    "lat": 20.55341667,
+    "lng": 75.70047222,
+    "url": "https://www.google.com/maps?q=20.55341667,75.70047222",
+    "ext_id": "Q184427",
+    "source_url": "https://en.wikipedia.org/wiki/Ajanta_Caves",
+    "source_label": "Wikipedia",
+    "note": "Aurangabad district",
+    "tags": "",
+    "eras": [
+      "ancient"
+    ]
+  },
+  {
+    "name": "Ellora Caves",
+    "lat": 20.026388888,
+    "lng": 75.179166666,
+    "url": "https://www.google.com/maps?q=20.026388888,75.179166666",
+    "ext_id": "Q189616",
+    "source_url": "https://en.wikipedia.org/wiki/Ellora_Caves",
+    "source_label": "Wikipedia",
+    "note": "Aurangabad district",
+    "tags": "",
+    "eras": []
+  },
+  {
+    "name": "Elephanta Caves",
+    "lat": 18.963333333,
+    "lng": 72.931388888,
+    "url": "https://www.google.com/maps?q=18.963333333,72.931388888",
+    "ext_id": "Q649384",
+    "source_url": "https://en.wikipedia.org/wiki/Elephanta_Caves",
+    "source_label": "Wikipedia",
+    "note": "Raigad district",
+    "tags": "",
+    "eras": []
+  },
+  {
+    "name": "Konark Sun Temple",
+    "lat": 19.887444,
+    "lng": 86.094596,
+    "url": "https://www.google.com/maps?q=19.887444,86.094596",
+    "ext_id": "Q752091",
+    "source_url": "https://en.wikipedia.org/wiki/Konark_Sun_Temple",
+    "source_label": "Wikipedia",
+    "note": "Puri district",
+    "tags": "",
+    "eras": [
+      "late-medieval"
+    ]
+  },
+  {
+    "name": "Nalanda Mahavihara",
+    "lat": 25.136797222,
+    "lng": 85.443827777,
+    "url": "https://www.google.com/maps?q=25.136797222,85.443827777",
+    "ext_id": "Q216243",
+    "source_url": "https://en.wikipedia.org/wiki/Nalanda_mahavihara",
+    "source_label": "Wikipedia",
+    "note": "Nalanda district",
+    "tags": "",
+    "eras": []
+  },
+  {
+    "name": "Humayun's Tomb",
+    "lat": 28.593264,
+    "lng": 77.250602,
+    "url": "https://www.google.com/maps?q=28.593264,77.250602",
+    "ext_id": "Q189648",
+    "source_url": "https://en.wikipedia.org/wiki/Humayun%27s_tomb",
+    "source_label": "Wikipedia",
+    "note": "South East Delhi district",
+    "tags": "",
+    "eras": [
+      "late-medieval"
+    ]
+  },
+  {
+    "name": "Pattadakal Group of Monuments",
+    "lat": 15.951333333,
+    "lng": 75.814638888,
+    "url": "https://www.google.com/maps?q=15.951333333,75.814638888",
+    "ext_id": "Q817250",
+    "source_url": "https://en.wikipedia.org/wiki/Pattadakal",
+    "source_label": "Wikipedia",
+    "note": "Bagalkot district",
+    "tags": "",
+    "eras": [
+      "early-medieval"
+    ]
+  },
+  {
+    "name": "Champaner-Pavagadh Archaeological Park",
+    "lat": 22.483333333,
+    "lng": 73.533333333,
+    "url": "https://www.google.com/maps?q=22.483333333,73.533333333",
+    "ext_id": "Q844427",
+    "source_url": "https://en.wikipedia.org/wiki/Champaner-Pavagadh_Archaeological_Park",
+    "source_label": "Wikipedia",
+    "note": "Panchmahal district",
+    "tags": "",
+    "eras": []
+  },
+  {
+    "name": "Santiniketan",
+    "lat": 23.6776,
+    "lng": 87.6852,
+    "url": "https://www.google.com/maps?q=23.6776,87.6852",
+    "ext_id": "Q1026431",
+    "source_url": "https://en.wikipedia.org/wiki/Santiniketan",
+    "source_label": "Wikipedia",
+    "note": "Birbhum district",
+    "tags": "",
+    "eras": [
+      "colonial"
+    ]
+  },
+  {
+    "name": "Qutb complex",
+    "lat": 28.524382,
+    "lng": 77.18543,
+    "url": "https://www.google.com/maps?q=28.524382,77.18543",
+    "ext_id": "Q1074330",
+    "source_url": "https://en.wikipedia.org/wiki/Qutb_Minar_complex",
+    "source_label": "Wikipedia",
+    "note": "South Delhi district",
+    "tags": "",
+    "eras": []
+  },
+  {
+    "name": "Nanda Devi National Park",
+    "lat": 30.418611111,
+    "lng": 79.849722222,
+    "url": "https://www.google.com/maps?q=30.418611111,79.849722222",
+    "ext_id": "Q1648266",
+    "source_url": "https://en.wikipedia.org/wiki/Nanda_Devi_National_Park",
+    "source_label": "Wikipedia",
+    "note": "Chamoli district",
+    "tags": "",
+    "eras": [
+      "modern"
+    ]
+  },
+  {
+    "name": "Descent of the Ganges",
+    "lat": 12.61666667,
+    "lng": 80.19166667,
+    "url": "https://www.google.com/maps?q=12.61666667,80.19166667",
+    "ext_id": "Q1753664",
+    "source_url": "https://en.wikipedia.org/wiki/Descent_of_the_Ganges_(Mahabalipuram)",
+    "source_label": "Wikipedia",
+    "note": "Chengalpattu district",
+    "tags": "",
+    "eras": [
+      "early-medieval"
+    ]
+  },
+  {
+    "name": "Jantar Mantar",
+    "lat": 28.62710833,
+    "lng": 77.21647778,
+    "url": "https://www.google.com/maps?q=28.62710833,77.21647778",
+    "ext_id": "Q2045115",
+    "source_url": "https://en.wikipedia.org/wiki/Jantar_Mantar,_New_Delhi",
+    "source_label": "Wikipedia",
+    "note": "New Delhi district",
+    "tags": "",
+    "eras": [
+      "late-medieval"
+    ]
+  },
+  {
+    "name": "Khangchendzonga National Park",
+    "lat": 27.6563,
+    "lng": 88.3123,
+    "url": "https://www.google.com/maps?q=27.6563,88.3123",
+    "ext_id": "Q2605019",
+    "source_url": "https://en.wikipedia.org/wiki/Khangchendzonga_National_Park",
+    "source_label": "Wikipedia",
+    "note": "Mangan district",
+    "tags": "",
+    "eras": [
+      "modern"
+    ]
+  },
+  {
+    "name": "Tomb of Isa Khan",
+    "lat": 28.5922,
+    "lng": 77.2462,
+    "url": "https://www.google.com/maps?q=28.5922,77.2462",
+    "ext_id": "Q65041035",
+    "source_url": "https://en.wikipedia.org/wiki/Tomb_of_Isa_Khan",
+    "source_label": "Wikipedia",
+    "note": "South East Delhi district",
+    "tags": "",
+    "eras": [
+      "late-medieval"
+    ]
+  },
+  {
+    "name": "Ramappa Temple",
+    "lat": 18.259444444,
+    "lng": 79.9425,
+    "url": "https://www.google.com/maps?q=18.259444444,79.9425",
+    "ext_id": "Q3380656",
+    "source_url": "https://en.wikipedia.org/wiki/Ramappa_Temple",
+    "source_label": "Wikipedia",
+    "note": "Mulugu district",
+    "tags": "",
+    "eras": []
+  },
+  {
+    "name": "Historic City of Ahmadabad",
+    "lat": 23.0256,
+    "lng": 72.5875,
+    "url": "https://www.google.com/maps?q=23.0256,72.5875",
+    "ext_id": "Q5472448",
+    "source_url": "https://en.wikipedia.org/wiki/Historic_City_of_Ahmadabad",
+    "source_label": "Wikipedia",
+    "note": "Ahmedabad district",
+    "tags": "",
+    "eras": []
+  },
+  {
+    "name": "Kaas Plateau",
+    "lat": 17.7201607,
+    "lng": 73.8227916,
+    "url": "https://www.google.com/maps?q=17.7201607,73.8227916",
+    "ext_id": "Q6343582",
+    "source_url": "https://en.wikipedia.org/wiki/Kas_Plateau_Reserved_Forest",
+    "source_label": "Wikipedia",
+    "note": "Satara district",
+    "tags": "",
+    "eras": []
+  },
+  {
+    "name": "Maidam",
+    "lat": 26.943611111,
+    "lng": 94.875,
+    "url": "https://www.google.com/maps?q=26.943611111,94.875",
+    "ext_id": "Q6735332",
+    "source_url": "https://en.wikipedia.org/wiki/Moidam",
+    "source_label": "Wikipedia",
+    "note": "Charaideo district",
+    "tags": "",
+    "eras": []
+  },
+  {
+    "name": "Rani ki vav",
+    "lat": 23.85892,
+    "lng": 72.10162,
+    "url": "https://www.google.com/maps?q=23.85892,72.10162",
+    "ext_id": "Q7293002",
+    "source_url": "https://en.wikipedia.org/wiki/Rani_ki_Vav",
+    "source_label": "Wikipedia",
+    "note": "Patan district",
+    "tags": "",
+    "eras": []
+  },
+  {
+    "name": "Hampi",
+    "lat": 15.334547,
+    "lng": 76.462162,
+    "url": "https://www.google.com/maps?q=15.334547,76.462162",
+    "ext_id": "Q26732",
+    "source_url": "https://en.wikipedia.org/wiki/Hampi",
+    "source_label": "Wikipedia",
+    "note": "Vijayanagara District",
+    "tags": "",
+    "eras": []
+  },
+  {
+    "name": "Mahabodhi Temple",
+    "lat": 24.696004,
+    "lng": 84.991358,
+    "url": "https://www.google.com/maps?q=24.696004,84.991358",
+    "ext_id": "Q4513",
+    "source_url": "https://en.wikipedia.org/wiki/Mahabodhi_Temple",
+    "source_label": "Wikipedia",
+    "note": "Gaya district",
+    "tags": "",
+    "eras": []
+  },
+  {
+    "name": "Taj Mahal",
+    "lat": 27.175,
+    "lng": 78.041944444,
+    "url": "https://www.google.com/maps?q=27.175,78.041944444",
+    "ext_id": "Q9141",
+    "source_url": "https://en.wikipedia.org/wiki/Taj_Mahal",
+    "source_label": "Wikipedia",
+    "note": "Agra district",
+    "tags": "",
+    "eras": [
+      "late-medieval"
+    ]
+  },
+  {
+    "name": "Dholavira",
+    "lat": 23.88611111,
+    "lng": 70.21666667,
+    "url": "https://www.google.com/maps?q=23.88611111,70.21666667",
+    "ext_id": "Q9468",
+    "source_url": "https://en.wikipedia.org/wiki/Dholavira",
+    "source_label": "Wikipedia",
+    "note": "Kutch district",
+    "tags": "",
+    "eras": []
+  },
+  {
+    "name": "Red Fort",
+    "lat": 28.655833333,
+    "lng": 77.240277777,
+    "url": "https://www.google.com/maps?q=28.655833333,77.240277777",
+    "ext_id": "Q45957",
+    "source_url": "https://en.wikipedia.org/wiki/Red_Fort",
+    "source_label": "Wikipedia",
+    "note": "Old Delhi district",
+    "tags": "",
+    "eras": [
+      "late-medieval"
+    ]
+  },
+  {
+    "name": "Qutb Minar",
+    "lat": 28.524355,
+    "lng": 77.185248,
+    "url": "https://www.google.com/maps?q=28.524355,77.185248",
+    "ext_id": "Q187635",
+    "source_url": "https://en.wikipedia.org/wiki/Qutb_Minar",
+    "source_label": "Wikipedia",
+    "note": "",
+    "tags": "",
+    "eras": []
+  },
+  {
+    "name": "Kaziranga National Park",
+    "lat": 26.666666666,
+    "lng": 93.35,
+    "url": "https://www.google.com/maps?q=26.666666666,93.35",
+    "ext_id": "Q192764",
+    "source_url": "https://en.wikipedia.org/wiki/Kaziranga_National_Park",
+    "source_label": "Wikipedia",
+    "note": "",
+    "tags": "",
+    "eras": [
+      "colonial"
+    ]
+  },
+  {
+    "name": "Manas National Park",
+    "lat": 26.716666666,
+    "lng": 90.933333333,
+    "url": "https://www.google.com/maps?q=26.716666666,90.933333333",
+    "ext_id": "Q506511",
+    "source_url": "https://en.wikipedia.org/wiki/Manas_National_Park",
+    "source_label": "Wikipedia",
+    "note": "",
+    "tags": "",
+    "eras": [
+      "modern"
+    ]
+  },
+  {
+    "name": "Valley of Flowers National Park",
+    "lat": 30.73,
+    "lng": 79.6175,
+    "url": "https://www.google.com/maps?q=30.73,79.6175",
+    "ext_id": "Q605897",
+    "source_url": "https://en.wikipedia.org/wiki/Valley_of_Flowers_National_Park",
+    "source_label": "Wikipedia",
+    "note": "",
+    "tags": "",
+    "eras": []
+  },
+  {
+    "name": "Great Living Chola Temples",
+    "lat": 10.783055555,
+    "lng": 79.1325,
+    "url": "https://www.google.com/maps?q=10.783055555,79.1325",
+    "ext_id": "Q695229",
+    "source_url": "https://en.wikipedia.org/wiki/Great_Living_Chola_Temples",
+    "source_label": "Wikipedia",
+    "note": "",
+    "tags": "",
+    "eras": []
+  },
+  {
+    "name": "Great Himalayan National Park",
+    "lat": 31.804288,
+    "lng": 77.951021,
+    "url": "https://www.google.com/maps?q=31.804288,77.951021",
+    "ext_id": "Q1544213",
+    "source_url": "https://en.wikipedia.org/wiki/Great_Himalayan_National_Park",
+    "source_label": "Wikipedia",
+    "note": "",
+    "tags": "",
+    "eras": [
+      "modern"
+    ]
+  },
+  {
+    "name": "Group of monuments at Mahabalipuram",
+    "lat": 12.616666666,
+    "lng": 80.191666666,
+    "url": "https://www.google.com/maps?q=12.616666666,80.191666666",
+    "ext_id": "Q3522747",
+    "source_url": "https://en.wikipedia.org/wiki/Group_of_Monuments_at_Mahabalipuram",
+    "source_label": "Wikipedia",
+    "note": "",
+    "tags": "",
+    "eras": []
+  },
+  {
+    "name": "Secretariat Building",
+    "lat": 30.761111111,
+    "lng": 76.800555555,
+    "url": "https://www.google.com/maps?q=30.761111111,76.800555555",
+    "ext_id": "Q7444209",
+    "source_url": "https://en.wikipedia.org/wiki/Secretariat_Building,_Chandigarh",
+    "source_label": "Wikipedia",
+    "note": "",
+    "tags": "",
+    "eras": [
+      "modern"
+    ]
+  },
+  {
+    "name": "Hill Forts of Rajasthan",
+    "lat": 24.883306,
+    "lng": 74.646111,
+    "url": "https://www.google.com/maps?q=24.883306,74.646111",
+    "ext_id": "Q10428494",
+    "source_url": "https://en.wikipedia.org/wiki/Hill_Forts_of_Rajasthan",
+    "source_label": "Wikipedia",
+    "note": "",
+    "tags": "",
+    "eras": []
+  },
+  {
+    "name": "Churches and Convents of Goa",
+    "lat": 15.5024,
+    "lng": 73.9117,
+    "url": "https://www.google.com/maps?q=15.5024,73.9117",
+    "ext_id": "Q15726428",
+    "source_url": "https://en.wikipedia.org/wiki/Churches_and_convents_of_Goa",
+    "source_label": "Wikipedia",
+    "note": "",
+    "tags": "",
+    "eras": []
+  },
+  {
+    "name": "Nanda Devi and Valley of Flowers National Parks",
+    "lat": 30.71667,
+    "lng": 79.66667,
+    "url": "https://www.google.com/maps?q=30.71667,79.66667",
+    "ext_id": "Q15839097",
+    "source_url": "https://en.wikipedia.org/wiki/Nanda_Devi_and_Valley_of_Flowers_National_Parks",
+    "source_label": "Wikipedia",
+    "note": "",
+    "tags": "",
+    "eras": []
+  },
+  {
+    "name": "Victorian Gothic and Art Deco Ensembles of Mumbai",
+    "lat": 18.929806,
+    "lng": 72.830083,
+    "url": "https://www.google.com/maps?q=18.929806,72.830083",
+    "ext_id": "Q16942531",
+    "source_url": "https://en.wikipedia.org/wiki/Victorian_Gothic_and_Art_Deco_Ensembles_of_Mumbai",
+    "source_label": "Wikipedia",
+    "note": "",
+    "tags": "",
+    "eras": []
+  },
+  {
+    "name": "The Architectural Work of Le Corbusier",
+    "lat": 46.468414,
+    "lng": 6.829336,
+    "url": "https://www.google.com/maps?q=46.468414,6.829336",
+    "ext_id": "Q55619850",
+    "source_url": "https://en.wikipedia.org/wiki/The_Architectural_Work_of_Le_Corbusier",
+    "source_label": "Wikipedia",
+    "note": "",
+    "tags": "",
+    "eras": []
+  },
+  {
+    "name": "Sacred Ensembles of the Hoysalas",
+    "lat": 13.212453,
+    "lng": 75.994072,
+    "url": "https://www.google.com/maps?q=13.212453,75.994072",
+    "ext_id": "Q66023123",
+    "source_url": "https://en.wikipedia.org/wiki/Sacred_Ensembles_of_the_Hoysalas",
+    "source_label": "Wikipedia",
+    "note": "",
+    "tags": "",
+    "eras": []
+  },
+  {
+    "name": "Tower of Shadows",
+    "lat": 30.75961,
+    "lng": 76.8041,
+    "url": "https://www.google.com/maps?q=30.75961,76.8041",
+    "ext_id": "Q116451393",
+    "source_url": "http://www.wikidata.org/entity/Q116451393",
+    "source_label": "Wikidata",
+    "note": "",
+    "tags": "",
+    "eras": []
+  },
+  {
+    "name": "Dhal ni Pol",
+    "lat": 23.018162,
+    "lng": 72.590006,
+    "url": "https://www.google.com/maps?q=23.018162,72.590006",
+    "ext_id": "Q134550841",
+    "source_url": "http://www.wikidata.org/entity/Q134550841",
+    "source_label": "Wikidata",
+    "note": "",
+    "tags": "",
+    "eras": []
+  },
+  {
+    "name": "Maratha Military Landscapes of India",
+    "lat": 20.7225,
+    "lng": 73.9425,
+    "url": "https://www.google.com/maps?q=20.7225,73.9425",
+    "ext_id": "Q134720951",
+    "source_url": "https://en.wikipedia.org/wiki/Maratha_Military_Landscapes_of_India",
+    "source_label": "Wikipedia",
+    "note": "",
+    "tags": "",
+    "eras": []
+  },
+  {
+    "name": "Western Ghats",
+    "lat": 10.169722222,
+    "lng": 77.061111111,
+    "url": "https://www.google.com/maps?q=10.169722222,77.061111111",
+    "ext_id": "Q4527",
+    "source_url": "https://en.wikipedia.org/wiki/Western_Ghats",
+    "source_label": "Wikipedia",
+    "note": "",
+    "tags": "",
+    "eras": []
+  }
+]
