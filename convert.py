@@ -33,6 +33,8 @@ FAILED_FILE = os.path.join(PROCESSED_DIR, "failed.csv")
 PLACE_ID_RE = re.compile(r'1s(0x[0-9a-fA-F]+:0x[0-9a-fA-F]+)')
 COORD_RE = re.compile(r'@([-0-9.]+),([-0-9.]+)')
 
+DUPLICATES_FILE = os.path.join(PROCESSED_DIR, "duplicates.csv")
+
 # Google lists often split into parts: "... 2", "... 3", "(1)". These suffixes
 # are stripped to recover the base list name.
 SUFFIX_RE = re.compile(r'\s*(?:\(\d+\)|\d+)$')
@@ -44,6 +46,53 @@ CATEGORY_ALIASES = {
     'favorite hindu temples': 'favourite hindu temples',
     'favorite forts in india': 'favourite forts of india',
 }
+
+# ---------- Eras ----------
+# Ordered era keys with display labels. The explorer shows them in this order.
+ERA_ORDER = [
+    ('harappan', 'Harappan (c. 2600–1900 BCE)'),
+    ('ancient', 'Ancient (c. 700 BCE – 600 CE)'),
+    ('early-medieval', 'Early medieval (600–1200)'),
+    ('late-medieval', 'Late medieval (1200–1750)'),
+    ('colonial', 'Colonial (1750–1947)'),
+    ('modern', 'Modern (1947–)'),
+    ('unclassified', 'Unclassified'),
+]
+
+# Approximate era(s) per canonical category. Lists that genuinely span periods
+# (forts, old temples) get several eras; places inherit the union of their
+# categories' eras. Categories not listed here (personal trips, vernacular
+# architecture) end up "unclassified".
+CATEGORY_ERAS = {
+    'harappan sites': ['harappan'],
+    'archaeological sites': ['harappan', 'ancient', 'early-medieval'],
+    'silk road': ['ancient', 'early-medieval', 'late-medieval'],
+    'buddhist sites in india': ['ancient', 'early-medieval'],
+    'favourite buddhist sites in india': ['ancient', 'early-medieval'],
+    'cave temples': ['ancient', 'early-medieval'],
+    'arches in ancient india': ['ancient'],
+    'torans': ['ancient'],
+    'ancient indian infrastructure': ['ancient'],
+    'old hindu temples': ['ancient', 'early-medieval', 'late-medieval'],
+    'favourite hindu temples': ['ancient', 'early-medieval', 'late-medieval'],
+    'hindu temple ruins': ['ancient', 'early-medieval', 'late-medieval'],
+    'hindu temples outside india': ['ancient', 'early-medieval'],
+    'stepwells': ['early-medieval', 'late-medieval'],
+    'favourite stepwells': ['early-medieval', 'late-medieval'],
+    'forts of india': ['early-medieval', 'late-medieval'],
+    'favourite forts of india': ['early-medieval', 'late-medieval'],
+    'islamic tombs in india': ['late-medieval'],
+    'old mosques in india': ['late-medieval'],
+    'maratha architecture': ['late-medieval'],
+    'palaces of india': ['late-medieval', 'colonial'],
+    'favourite palaces of india': ['late-medieval', 'colonial'],
+    'indian frescos': ['early-medieval', 'late-medieval'],
+    'indian painting': ['early-medieval', 'late-medieval'],
+    'british colonial monuments': ['colonial'],
+    'british destruction locations': ['colonial'],
+    'new hindu temples': ['modern'],
+}
+ERA_LABELS = dict(ERA_ORDER)
 
 
 def canonical_category(list_name):
@@ -62,16 +111,33 @@ def load_json(path, default):
     return default
 
 
-def atomic_write_json(path, data):
+def atomic_write_json(path, data, compact=False):
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(data, f, indent=2, ensure_ascii=False)
+        if compact:
+            json.dump(data, f, ensure_ascii=False, separators=(',', ':'))
+        else:
+            json.dump(data, f, indent=2, ensure_ascii=False)
     os.replace(tmp, path)
 
 
 def extract_place_id(url):
     m = PLACE_ID_RE.search(url or "")
     return m.group(1) if m else None
+
+
+def compact_url(url, place_id):
+    """Shortest stable Google Maps link for a place. The second half of the
+    hex place ID is the feature's cid, and https://www.google.com/maps?cid=N
+    opens the exact place page (~50 bytes vs ~250 for a full share URL).
+    Falls back to the original URL minus tracking query params."""
+    pid = place_id or extract_place_id(url)
+    if pid:
+        try:
+            return f"https://www.google.com/maps?cid={int(pid.split(':')[1], 16)}"
+        except (ValueError, IndexError):
+            pass
+    return (url or "").split('?')[0]
 
 
 def cache_key_for(url):
@@ -189,42 +255,124 @@ async def scrape_all(cache):
         print(f"⚠️  {len(failed)} places failed after {MAX_RETRIES} retries — see {FAILED_FILE}")
 
 
+def haversine_m(lat1, lng1, lat2, lng2):
+    from math import radians, sin, cos, asin, sqrt
+    r = 6371000
+    a = (sin(radians(lat2 - lat1) / 2) ** 2
+         + cos(radians(lat1)) * cos(radians(lat2)) * sin(radians(lng2 - lng1) / 2) ** 2)
+    return 2 * r * asin(sqrt(a))
+
+
+def norm_name(name):
+    return re.sub(r'[^a-z0-9]+', ' ', (name or '').lower()).strip()
+
+
+def audit_duplicates(merged, drift_rows):
+    """Write processed/duplicates.csv: likely duplicate places that survived the
+    place_id merge (same normalized name within 200 m under different IDs),
+    plus same-ID records whose scraped coordinates drifted between lists."""
+    rows = list(drift_rows)
+
+    CELL = 0.002  # ~220 m grid for the proximity scan
+    buckets = {}
+    for key, rec in merged.items():
+        if rec.get('lat') is None:
+            continue
+        cell = (int(rec['lat'] / CELL), int(rec['lng'] / CELL))
+        buckets.setdefault(cell, []).append((key, rec))
+
+    seen_pairs = set()
+    for (cy, cx), cell_recs in buckets.items():
+        for dy in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                for key2, rec2 in buckets.get((cy + dy, cx + dx), []):
+                    for key1, rec1 in cell_recs:
+                        pair = tuple(sorted((key1, key2)))
+                        if key1 >= key2 or pair in seen_pairs:
+                            continue
+                        if norm_name(rec1['name']) != norm_name(rec2['name']) or not norm_name(rec1['name']):
+                            continue
+                        dist = haversine_m(rec1['lat'], rec1['lng'], rec2['lat'], rec2['lng'])
+                        if dist > 200:
+                            continue
+                        seen_pairs.add(pair)
+                        rows.append(['same-name-nearby', rec1['name'], rec2['name'],
+                                     '|'.join(rec1['categories']), '|'.join(rec2['categories']),
+                                     rec1['lat'], rec1['lng'], round(dist, 1),
+                                     rec1['url'], rec2['url']])
+
+    os.makedirs(PROCESSED_DIR, exist_ok=True)
+    with open(DUPLICATES_FILE, 'w', encoding='utf-8', newline='') as f:
+        w = csv.writer(f)
+        w.writerow(['type', 'name', 'other_name', 'categories', 'other_categories',
+                    'lat', 'lng', 'dist_m', 'url', 'other_url'])
+        w.writerows(rows)
+    if rows:
+        print(f"⚠️  {len(rows)} suspected duplicates / coord drift — see {DUPLICATES_FILE}")
+
+
 def merge_processed():
     """Build processed/all.json from per-list JSONs, deduplicating across lists.
 
     A place in both 'forts of india' and 'Favorite Forts in India' becomes one
-    record with categories: ['Favorite Forts in India', 'forts of india'].
+    record with categories: ['favorite forts of india', 'forts of india'].
+    Also writes processed/eras.json (era keys present, in chronological order)
+    and processed/duplicates.csv (dedup audit).
     """
     merged = {}
+    drift_rows = []
     for path in sorted(glob.glob(os.path.join(PROCESSED_DIR, "*.json"))):
-        if path.endswith(os.path.join(PROCESSED_DIR, "all.json")):
+        if os.path.basename(path) in ("all.json", "eras.json"):
             continue
         category = canonical_category(os.path.splitext(os.path.basename(path))[0])
         with open(path, 'r', encoding='utf-8') as f:
             data = json.load(f)
         for rec in data:
             lat, lng = rec.get('lat'), rec.get('lng')
-            key = rec.get('place_id') or (f"{lat:.4f},{lng:.4f}" if lat and lng else None)
+            pid = rec.get('place_id') or extract_place_id(rec.get('url'))
+            key = pid or (f"{lat:.4f},{lng:.4f}" if lat and lng else None)
             if key is None:
                 continue
             if key in merged:
                 if category not in merged[key]["categories"]:
                     merged[key]["categories"].append(category)
+                # Same place scraped from two lists should land on the same
+                # coordinates; big drift means one scrape resolved wrong.
+                m = merged[key]
+                if lat and lng and m['lat'] and m['lng'] and haversine_m(m['lat'], m['lng'], lat, lng) > 50:
+                    drift_rows.append(['coord-drift', m['name'], rec.get('name'),
+                                       '|'.join(m['categories']), category,
+                                       m['lat'], m['lng'],
+                                       round(haversine_m(m['lat'], m['lng'], lat, lng), 1),
+                                       m['url'], rec.get('url')])
             else:
                 merged[key] = {
                     "name": rec.get("name"),
                     "lat": lat,
                     "lng": lng,
-                    "url": rec.get("url"),
+                    "url": compact_url(rec.get("url"), pid),
+                    "pid": pid,
                     "note": rec.get("note", ""),
                     "tags": rec.get("tags", ""),
                     "categories": [category],
                 }
 
+    era_order = [k for k, _ in ERA_ORDER]
+    for rec in merged.values():
+        eras = {e for c in rec['categories'] for e in CATEGORY_ERAS.get(c, [])}
+        rec['eras'] = sorted(eras, key=era_order.index) if eras else ['unclassified']
+
     all_places = sorted(merged.values(), key=lambda r: (r["categories"][0], r["name"] or ""))
     out = os.path.join(PROCESSED_DIR, "all.json")
-    atomic_write_json(out, all_places)
+    atomic_write_json(out, all_places, compact=True)
     print(f"✅ Merged {len(all_places)} unique places into {out}")
+
+    present = {e for rec in merged.values() for e in rec['eras']}
+    eras_out = [{"key": k, "label": ERA_LABELS[k]} for k in era_order if k in present]
+    atomic_write_json(os.path.join(PROCESSED_DIR, "eras.json"), eras_out)
+    print(f"✅ Wrote {len(eras_out)} eras to {os.path.join(PROCESSED_DIR, 'eras.json')}")
+
+    audit_duplicates(merged, drift_rows)
 
 
 def main():

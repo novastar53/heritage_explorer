@@ -100,6 +100,7 @@
   <label>Intensity <input id="scale" type="range" min="0.1" max="2" step="0.1" value="1"></label>
   <label>Opacity <input id="heatOpacity" type="range" min="0" max="1" step="0.05" value="1"></label>
   <input id="search" type="text" placeholder="Search by name…" />
+  <label>Era <select id="eraSel"><option value="all">All eras</option></select></label>
   <label>Near me <select id="nearKm">
     <option value="0">off</option><option value="50">50 km</option><option value="100">100 km</option>
     <option value="250">250 km</option><option value="500">500 km</option>
@@ -166,7 +167,51 @@ let nearCircle = null;
 const $ = id => document.getElementById(id);
 const displayMode = $('displayMode'), weightMode = $('weightMode');
 const radiusInput = $('radius'), blurInput = $('blur'), scaleInput = $('scale'), heatOpacity = $('heatOpacity');
-const searchInput = $('search'), nearKmSel = $('nearKm');
+const searchInput = $('search'), nearKmSel = $('nearKm'), eraSel = $('eraSel');
+
+// ---------- URL state (shareable links) ----------
+// Hash params: cats (comma list, omitted when all selected), q, era, mode,
+// weight, r/b/s/o (heat sliders, when non-default), theme, v (zoom/lat,lng).
+const HEAT_DEFAULTS = { r: '25', b: '15', s: '1', o: '1' };
+
+function parseUrlState() {
+  const p = new URLSearchParams(location.hash.slice(1));
+  const v = (p.get('v') || '').match(/^(\d+(?:\.\d+)?)\/(-?[\d.]+),(-?[\d.]+)$/);
+  return {
+    cats: p.has('cats') ? new Set(p.get('cats').split(',').filter(Boolean)) : null,
+    q: p.get('q') || '',
+    era: p.get('era') || 'all',
+    mode: p.get('mode') || 'markers',
+    weight: p.get('weight') || 'uniform',
+    sliders: { r: p.get('r'), b: p.get('b'), s: p.get('s'), o: p.get('o') },
+    theme: p.get('theme'),
+    view: v ? { z: Number(v[1]), lat: Number(v[2]), lng: Number(v[3]) } : null,
+  };
+}
+const urlState = parseUrlState();
+if (urlState.view) map.setView([urlState.view.lat, urlState.view.lng], urlState.view.z);
+if (urlState.theme === 'light') document.body.classList.remove('dark');
+
+function syncUrl() {
+  if (!catNames.length) return;  // data not loaded yet
+  const p = new URLSearchParams();
+  if (selectedCats.size !== catNames.length) p.set('cats', [...selectedCats].join(','));
+  const q = searchInput.value.trim();
+  if (q) p.set('q', q);
+  if (eraSel.value !== 'all') p.set('era', eraSel.value);
+  if (displayMode.value !== 'markers') p.set('mode', displayMode.value);
+  if (weightMode.value !== 'uniform') p.set('weight', weightMode.value);
+  [['r', radiusInput], ['b', blurInput], ['s', scaleInput], ['o', heatOpacity]].forEach(([k, el]) => {
+    if (el.value !== HEAT_DEFAULTS[k]) p.set(k, el.value);
+  });
+  if (!document.body.classList.contains('dark')) p.set('theme', 'light');
+  const c = map.getCenter();
+  p.set('v', `${map.getZoom()}/${c.lat.toFixed(4)},${c.lng.toFixed(4)}`);
+  history.replaceState(null, '', '#' + p.toString());
+}
+let urlTimer = null;
+function syncUrlSoon() { clearTimeout(urlTimer); urlTimer = setTimeout(syncUrl, 250); }
+map.on('moveend', syncUrlSoon);
 
 function currentOptions() {
   return { radius: Number(radiusInput.value), blur: Number(blurInput.value),
@@ -183,9 +228,10 @@ function weightOf(p) {
 function getQuery() { return searchInput.value.trim().toLowerCase(); }
 
 function filteredPlaces() {
-  const q = getQuery(), nearKm = Number(nearKmSel.value);
+  const q = getQuery(), nearKm = Number(nearKmSel.value), era = eraSel.value;
   return allPlaces.filter(p => {
     if (!p.categories.some(c => selectedCats.has(c))) return false;
+    if (era !== 'all' && !(p.eras || ['unclassified']).includes(era)) return false;
     if (q && !(p.name || '').toLowerCase().includes(q)) return false;
     if (nearKm && userLoc && distKm(userLoc.lat, userLoc.lng, p.lat, p.lng) > nearKm) return false;
     return true;
@@ -218,9 +264,11 @@ function rebuild(fit) {
   $('count').textContent = `${pts.length.toLocaleString()} / ${allPlaces.length.toLocaleString()} places`;
   buildLegend(pts.length);
 
-  if (fit && pts.length) {
+  if (fit && pts.length && !urlState.view) {
     map.fitBounds(L.latLngBounds(pts.map(p => [p.lat, p.lng])).pad(0.1));
   }
+  urlState.view = null;  // only the initial load honors a URL view; fit after that
+  syncUrl();
 }
 
 function setHeatOpacity() {
@@ -256,7 +304,7 @@ function buildCatPanel() {
   const panel = $('catPanel');
   const rows = catNames.map((c, i) => {
     const n = allPlaces.filter(p => p.categories.includes(c)).length;
-    return `<label class="cat-row"><input type="checkbox" data-cat="${escapeHtml(c)}" checked>
+    return `<label class="cat-row"><input type="checkbox" data-cat="${escapeHtml(c)}"${selectedCats.has(c) ? ' checked' : ''}>
       <span class="dot" style="background:${catColors.get(c)}"></span>${escapeHtml(c)} <span style="color:#999">(${n})</span></label>`;
   }).join('');
   panel.innerHTML = `<div class="cat-links"><a id="catAll">Select all</a><a id="catNone">Select none</a></div>${rows}`;
@@ -291,8 +339,9 @@ displayMode.addEventListener('change', () => {
     cluster.addTo(map);
   }
   buildLegend();
+  syncUrl();
 });
-weightMode.addEventListener('change', () => { if (displayMode.value === 'heat') rebuild(false); else buildLegend(); });
+weightMode.addEventListener('change', () => { if (displayMode.value === 'heat') rebuild(false); else { buildLegend(); syncUrl(); } });
 
 function updateHeat() {
   if (!heatLayer) return;
@@ -300,11 +349,13 @@ function updateHeat() {
   map.removeLayer(heatLayer);
   heatLayer = L.heatLayer(pts, currentOptions());
   if (displayMode.value === 'heat') { heatLayer.addTo(map); setHeatOpacity(); }
+  syncUrlSoon();
 }
 radiusInput.addEventListener('input', updateHeat);
 blurInput.addEventListener('input', updateHeat);
 scaleInput.addEventListener('input', updateHeat);
-heatOpacity.addEventListener('input', setHeatOpacity);
+heatOpacity.addEventListener('input', () => { setHeatOpacity(); syncUrlSoon(); });
+eraSel.addEventListener('change', () => rebuild(false));
 
 let searchTimer = null;
 searchInput.addEventListener('input', () => {
@@ -341,6 +392,7 @@ $('locateBtn').addEventListener('click', () => {
 
 $('darkBtn').addEventListener('click', () => {
   document.body.classList.toggle('dark');
+  syncUrl();
 });
 
 // ---------- Details panel (Wikipedia + Wikimedia Commons, no API key) ----------
@@ -585,12 +637,13 @@ async function openDetails(p) {
   let info = cacheGet(q);
   if (!info) {
     // Google Maps photos via the local proxy (needs api_key.txt + Places API;
-    // silent no-key fallback below). The cid in the saved URL works as place_id.
+    // silent no-key fallback below). New data carries the place ID directly;
+    // older data only has it embedded in the saved URL.
     let gphotos = [], gattr = [];
-    const pidMatch = p.url && p.url.match(/1s(0x[0-9a-fA-F]+:0x[0-9a-fA-F]+)/);
-    if (pidMatch) {
+    const pid = p.pid || (p.url && (p.url.match(/1s(0x[0-9a-fA-F]+:0x[0-9a-fA-F]+)/) || [])[1]);
+    if (pid) {
       try {
-        const r = await fetch(`api/place-photos?pid=${encodeURIComponent(pidMatch[1])}`)
+        const r = await fetch(`api/place-photos?pid=${encodeURIComponent(pid)}`)
           .then(r => r.ok ? r.json() : null);
         if (r && r.photos) { gphotos = r.photos.slice(0, 10); gattr = r.attributions || []; }
       } catch (e) { /* proxy unavailable — fall back to wiki/commons */ }
@@ -624,18 +677,50 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') $('detailsPa
 
 // ---------- Load data ----------
 const dataFile = 'processed/all.json';
-fetch(dataFile, { cache: 'no-cache' })
-  .then(r => {
+
+// Era options come from eras.json (written by convert.py, in chronological
+// order). Fall back to keys found in the data itself, and hide the filter
+// entirely for old data files without eras.
+function buildEraOptions(eras) {
+  if (!eras.length) { eraSel.parentElement.style.display = 'none'; return; }
+  eras.forEach(e => {
+    const opt = document.createElement('option');
+    opt.value = e.key;
+    opt.textContent = e.label;
+    eraSel.appendChild(opt);
+  });
+  if ([...eraSel.options].some(o => o.value === urlState.era)) eraSel.value = urlState.era;
+}
+
+Promise.all([
+  fetch(dataFile, { cache: 'no-cache' }).then(r => {
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     return r.json();
-  })
-  .then(data => {
+  }),
+  fetch('processed/eras.json').then(r => r.ok ? r.json() : []).catch(() => []),
+])
+  .then(([data, eras]) => {
     allPlaces = data.filter(p => p.lat && p.lng);
     catNames = [...new Set(allPlaces.flatMap(p => p.categories))].sort((a, b) => a.localeCompare(b));
     catNames.forEach((c, i) => catColors.set(c, catColor(i)));
-    catNames.forEach(c => selectedCats.add(c)); // all categories selected by default
+
+    // URL state: restore categories, search, era and control values.
+    const wanted = urlState.cats ? catNames.filter(c => urlState.cats.has(c)) : catNames;
+    (wanted.length ? wanted : catNames).forEach(c => selectedCats.add(c));
+    searchInput.value = urlState.q;
+    if (['markers', 'heat'].includes(urlState.mode)) displayMode.value = urlState.mode;
+    if (['uniform', 'crosslist'].includes(urlState.weight)) weightMode.value = urlState.weight;
+    [['r', radiusInput], ['b', blurInput], ['s', scaleInput], ['o', heatOpacity]].forEach(([k, el]) => {
+      if (urlState.sliders[k] !== null && !isNaN(Number(urlState.sliders[k]))) el.value = urlState.sliders[k];
+    });
+    if (!eras.length) {
+      const keys = [...new Set(allPlaces.flatMap(p => p.eras || []))];
+      eras = keys.map(k => ({ key: k, label: k }));
+    }
+    buildEraOptions(eras);
+
     buildCatPanel();
-    rebuild(true);
+    rebuild(!urlState.view);
   })
   .catch(err => {
     console.error('Failed to load data file', dataFile, err);

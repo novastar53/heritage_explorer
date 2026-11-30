@@ -1,0 +1,30 @@
+[
+  {
+    "key": "harappan",
+    "label": "Harappan (c. 2600–1900 BCE)"
+  },
+  {
+    "key": "ancient",
+    "label": "Ancient (c. 700 BCE – 600 CE)"
+  },
+  {
+    "key": "early-medieval",
+    "label": "Early medieval (600–1200)"
+  },
+  {
+    "key": "late-medieval",
+    "label": "Late medieval (1200–1750)"
+  },
+  {
+    "key": "colonial",
+    "label": "Colonial (1750–1947)"
+  },
+  {
+    "key": "modern",
+    "label": "Modern (1947–)"
+  },
+  {
+    "key": "unclassified",
+    "label": "Unclassified"
+  }
+]

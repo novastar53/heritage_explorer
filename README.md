@@ -10,7 +10,9 @@ google_lists/*.csv   (Google Maps list exports)
         │  convert.py  (Playwright scrapes lat/lng from each place URL)
         ▼
 processed/<list>.json   (one per list, with name / lat / lng / url / note / tags)
-processed/all.json      (combined, deduplicated across lists, "categories" per place)
+processed/all.json      (combined, deduplicated; compact urls + place IDs + eras)
+processed/eras.json     (era keys + labels, chronological — feeds the era filter)
+processed/duplicates.csv (dedup audit: same-name places within 200 m, coord drift)
         │  explorer.html  (Leaflet map: heatmap, clustered markers, search, filters)
         ▼
    http://localhost:8000/explorer.html
@@ -42,6 +44,22 @@ india`). Raw per-list JSONs keep the original names; the combining happens in
 `processed/all.json` only. To adjust this, edit `SUFFIX_RE` /
 `CATEGORY_ALIASES` in `convert.py`.
 
+The merge also:
+
+- **Slims the payload** — `all.json` is written compact (no indentation), and
+  each place's Google Maps URL is reduced to the stable ~50-byte
+  `?cid=<feature id>` form (full URLs stay in the per-list JSONs and the
+  scrape cache). The hex place ID is kept in a `pid` field for the photos API.
+- **Assigns eras** — each category maps to one or more historical eras via
+  `CATEGORY_ERAS` in `convert.py` (approximate: spanning lists like "forts of
+  india" get several eras). Places inherit the union of their categories'
+  eras; unmapped categories (personal trips, vernacular) are `unclassified`.
+  The order and labels live in `ERA_ORDER`.
+- **Audits dedup** — `processed/duplicates.csv` lists suspected duplicates
+  that survived the place-ID merge (same normalized name within 200 m under
+  different IDs) and same-ID records whose coordinates drifted >50 m between
+  scrapes.
+
 ## Viewing the site
 
 The page fetches JSON, so it needs HTTP (opening the file directly won't work):
@@ -71,8 +89,13 @@ supported route.
 ### Pages
 
 - **`index.html`** — landing page.
-- **`explorer.html`** — the explorer: category filter, heatmap or clustered
-  markers, cross-list heat weighting, name search, "near me" radius, dark
-  basemap. Clicking a marker opens a details panel with a Wikipedia summary and
-  photos from Wikimedia Commons (fetched live in the browser, no API key;
-  cached in localStorage).
+- **`explorer.html`** — the explorer: category filter, era filter, heatmap or
+  clustered markers, cross-list heat weighting, name search, "near me" radius,
+  dark basemap. Clicking a marker opens a details panel with a Wikipedia
+  summary and photos from Wikimedia Commons (fetched live in the browser, no
+  API key; cached in localStorage).
+
+  The full UI state lives in the URL hash — selected categories, search, era,
+  display mode, heat sliders, theme, and map view — so any view is a
+  shareable link, e.g.
+  `explorer.html#cats=forts+of+india,stepwells&era=late-medieval&mode=heat&v=7/17.4,78.5`.
