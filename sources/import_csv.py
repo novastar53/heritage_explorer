@@ -30,7 +30,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from convert import atomic_write_json  # noqa: E402
+from convert import atomic_write_json, safe_http_url  # noqa: E402
 
 EXTERNAL_DIR = "external"
 
@@ -98,7 +98,7 @@ def main():
             "name": name,
             "lat": lat,
             "lng": lng,
-            "url": pick(row, "url") or f"https://www.google.com/maps?q={lat},{lng}",
+            "url": safe_http_url(pick(row, "url")) or f"https://www.google.com/maps?q={lat},{lng}",
             "note": pick(row, "note"),
             "tags": "",
         })

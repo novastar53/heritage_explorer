@@ -127,18 +127,27 @@ def extract_place_id(url):
     return m.group(1) if m else None
 
 
+def safe_http_url(url):
+    """Only http(s) URLs may flow into all.json — the explorer renders them
+    as links, and a javascript:/data: scheme from an imported list would be
+    an XSS vector."""
+    url = (url or "").strip()
+    return url if re.match(r'https?://', url, re.I) else ""
+
+
 def compact_url(url, place_id):
     """Shortest stable Google Maps link for a place. The second half of the
     hex place ID is the feature's cid, and https://www.google.com/maps?cid=N
     opens the exact place page (~50 bytes vs ~250 for a full share URL).
     URLs without a place ID (external sources, raw pins) are kept as-is."""
+    url = safe_http_url(url)
     pid = place_id or extract_place_id(url)
     if pid:
         try:
             return f"https://www.google.com/maps?cid={int(pid.split(':')[1], 16)}"
         except (ValueError, IndexError):
             pass
-    return url or ""
+    return url
 
 
 def cache_key_for(url):
@@ -380,9 +389,11 @@ def merge_processed():
         if category not in target['categories']:
             target['categories'].append(category)
         target['_eras'] |= set(rec.get('eras') or []) | set(CATEGORY_ERAS.get(category, []))
-        for f in ('ext_id', 'source_url', 'source_label'):
+        for f in ('ext_id', 'source_label'):
             if not target.get(f) and rec.get(f):
                 target[f] = rec[f]
+        if not target.get('source_url') and safe_http_url(rec.get('source_url')):
+            target['source_url'] = safe_http_url(rec['source_url'])
         for f in ('note', 'tags'):
             if not target.get(f) and rec.get(f):
                 target[f] = rec[f]
@@ -421,9 +432,11 @@ def merge_processed():
             "categories": [category],
             "_eras": set(rec.get('eras') or []) | set(CATEGORY_ERAS.get(category, [])),
         }
-        for f in ('ext_id', 'source_url', 'source_label'):
+        for f in ('ext_id', 'source_label'):
             if rec.get(f):
                 new[f] = rec[f]
+        if safe_http_url(rec.get('source_url')):
+            new['source_url'] = safe_http_url(rec['source_url'])
         merged[key] = new
         grid_add(key, new)
 

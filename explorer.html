@@ -141,6 +141,12 @@ function escapeHtml(s) {
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
+// Only http(s) URLs may become links — data files can carry URLs from
+// external sources, and escapeHtml alone doesn't stop a javascript: scheme.
+function safeUrl(u) {
+  u = String(u == null ? '' : u).trim();
+  return /^https?:\/\//i.test(u) ? u : null;
+}
 function distKm(lat1, lng1, lat2, lng2) {
   const R = 6371, toRad = d => d * Math.PI / 180;
   const a = Math.sin(toRad(lat2 - lat1) / 2) ** 2 +
@@ -564,16 +570,17 @@ function renderDetails(p, info) {
     `<span class="chip" style="background:${catColors.get(c) || '#888'}">${escapeHtml(c)}</span>`).join('');
   const note = p.note ? `<div class="popup-note">${escapeHtml(p.note)}</div>` : '';
   let html = `<div class="popup-name" style="font-size:16px;padding-right:20px">${escapeHtml(p.name)}</div>${chips}${note}`;
-  if (p.url || p.source_url) {
+  const mapsUrl = safeUrl(p.url), srcUrl = safeUrl(p.source_url);
+  if (mapsUrl || srcUrl) {
     html += `<div style="margin:8px 0">`;
-    if (p.url) html += `<a href="${escapeHtml(p.url)}" target="_blank" rel="noopener">Open in Google Maps ↗</a>`;
-    if (p.source_url) html += `${p.url ? ' · ' : ''}<a href="${escapeHtml(p.source_url)}" target="_blank" rel="noopener">${escapeHtml(p.source_label || 'Source')} ↗</a>`;
+    if (mapsUrl) html += `<a href="${escapeHtml(mapsUrl)}" target="_blank" rel="noopener">Open in Google Maps ↗</a>`;
+    if (srcUrl) html += `${mapsUrl ? ' · ' : ''}<a href="${escapeHtml(srcUrl)}" target="_blank" rel="noopener">${escapeHtml(p.source_label || 'Source')} ↗</a>`;
     html += `</div>`;
   }
 
   if (info.wiki) {
     if (info.wiki.extract) html += `<div class="wiki-extract">${escapeHtml(info.wiki.extract)}</div>`;
-    const page = info.wiki.content_urls && info.wiki.content_urls.desktop.page;
+    const page = safeUrl(info.wiki.content_urls && info.wiki.content_urls.desktop.page);
     if (page) html += `<a href="${escapeHtml(page)}" target="_blank" rel="noopener">Read on Wikipedia ↗</a>`;
   }
 
@@ -586,10 +593,15 @@ function renderDetails(p, info) {
           + `<img loading="lazy" src="api/photo?ref=${encodeURIComponent(ph.ref)}&w=500" alt=""></a>`).join('')
       + `</div>`;
   } else if (info.photos.length) {
-    html += `<div class="legend-title" style="margin-top:14px">Photos</div><div class="photo-grid">`
-      + info.photos.map(ph =>
-          `<a href="${escapeHtml(ph.page || ph.full)}" target="_blank" rel="noopener"><img loading="lazy" src="${escapeHtml(ph.thumb)}" alt=""></a>`).join('')
-      + `</div><div class="photo-credit">Photos from Wikimedia Commons — click to view the file page.</div>`;
+    const wiki_photos = info.photos
+      .map(ph => ({ href: safeUrl(ph.page || ph.full), thumb: safeUrl(ph.thumb) }))
+      .filter(ph => ph.href && ph.thumb);
+    if (wiki_photos.length) {
+      html += `<div class="legend-title" style="margin-top:14px">Photos</div><div class="photo-grid">`
+        + wiki_photos.map(ph =>
+            `<a href="${escapeHtml(ph.href)}" target="_blank" rel="noopener"><img loading="lazy" src="${escapeHtml(ph.thumb)}" alt=""></a>`).join('')
+        + `</div><div class="photo-credit">Photos from Wikimedia Commons — click to view the file page.</div>`;
+    }
   }
   if (!info.wiki && !g.length && !info.photos.length) {
     html += `<p style="color:#999">No Wikipedia article or photos found for “${escapeHtml(cleanName(p.name))}” — see the map below or the Google Maps link above.</p>`;
