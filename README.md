@@ -72,20 +72,47 @@ source, in the same record shape. Two adapters produce them:
   enable them from the category panel (they render on a canvas layer with
   chunked cluster loading, so tens of thousands of markers stay usable).
 
+- **`sources/tn_hrce.py` + `sources/match_registry.py`** — registry geocoding
+  by name-matching. `tn_hrce.py` downloads the Tamil Nadu HR&CE registered
+  temple list (~46,000 temples, all 38 districts) from the department's public
+  search endpoint into `registries/tn_hrce_temples.csv`. The registry has no
+  coordinates, so `match_registry.py` attaches them by matching against the
+  already-mapped data:
+
+  1. *Village-anchored*: the entry's village is geolocated against OSM
+     village/town/hamlet nodes (`registries/tn_villages.json`, cached), then a
+     mapped temple within 2 km sharing a distinctive name token wins.
+  2. *Name-only*: accepted only for unambiguous, distinctive names with a
+     clear margin — common deity names (Vinayagar, Mariamman…) and matches
+     where many registry entries claim the same mapped place are rejected.
+
+  Matching is script-independent: names reduce to consonant skeletons, so
+  Tamil கைலாசநாதர் matches Latin "Kailasanathar". Matched entries adopt the
+  mapped place's coordinates, so the merge tags the existing record with the
+  registry category (~3,300 entries matched, ~1,100 distinct places; the rest
+  land in `registries/tn_hrce_temples_unmatched.csv` for future geocoding).
+  The same matcher works for any registry CSV with name/village columns.
+
+  ```bash
+  python sources/tn_hrce.py
+  python sources/match_registry.py registries/tn_hrce_temples.csv --category "tn hrce temples"
+  python convert.py --merge-only
+  ```
+
 - **`sources/import_csv.py`** — the catch-all for anything you can get into a
-  CSV or GeoJSON: ASI circle lists, state archaeology board notifications,
-  university department gazetteers. Column names are matched loosely
-  (name/title/monument, lat/latitude, lng/lon/longitude…):
+  CSV or GeoJSON *with coordinates*: ASI circle lists, state archaeology board
+  notifications, university department gazetteers. Column names are matched
+  loosely (name/title/monument, lat/latitude, lng/lon/longitude…):
 
   ```bash
   python sources/import_csv.py asi_aurangabad.csv --category "asi aurangabad circle"
   python convert.py --merge-only
   ```
 
-  Note on government registries (e.g. TN HR&CE's ~40,000 temples): they
-  publish names by district but generally **no coordinates**, so they can't
-  be mapped directly — they need geocoding or name-matching against the OSM
-  data first.
+  Note on government registries (e.g. TN HR&CE's ~46,000 temples): they
+  publish names by district but generally **no coordinates** — see
+  `sources/tn_hrce.py` + `sources/match_registry.py` above for the
+  name-matching route.
 
 The merge dedups external records against your Google places by normalized
 name within 200 m, so e.g. the Wikidata entry for a fort already in your
