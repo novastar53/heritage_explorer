@@ -163,8 +163,12 @@ let allPlaces = [];
 let catColors = new Map();       // category -> color
 let catNames = [];
 const selectedCats = new Set();  // empty set = all categories
+let defaultCats = new Set();     // baseline selection (for URL encoding)
 let heatLayer = null;
-const cluster = L.markerClusterGroup({ disableClusteringAtZoom: 13 });
+// Canvas rendering + chunked cluster loading keep tens of thousands of
+// markers (the OSM categories) usable.
+const canvasRenderer = L.canvas({ padding: 0.5 });
+const cluster = L.markerClusterGroup({ disableClusteringAtZoom: 13, chunkedLoading: true });
 let userLoc = null;
 let userMarker = null;
 let nearCircle = null;
@@ -201,7 +205,8 @@ if (urlState.theme === 'light') document.body.classList.remove('dark');
 function syncUrl() {
   if (!catNames.length) return;  // data not loaded yet
   const p = new URLSearchParams();
-  if (selectedCats.size !== catNames.length) p.set('cats', [...selectedCats].join(','));
+  const isDefault = selectedCats.size === defaultCats.size && [...selectedCats].every(c => defaultCats.has(c));
+  if (!isDefault) p.set('cats', [...selectedCats].join(','));
   const q = searchInput.value.trim();
   if (q) p.set('q', q);
   if (eraSel.value !== 'all') p.set('era', eraSel.value);
@@ -259,6 +264,7 @@ function rebuild(fit) {
   cluster.clearLayers();
   pts.forEach(p => {
     const mk = L.circleMarker([p.lat, p.lng], {
+      renderer: canvasRenderer,
       radius: 6, weight: 1, opacity: 1, fillOpacity: 0.95,
       color: 'rgba(0,0,0,0.35)',
       fillColor: catColors.get(p.categories[0]) || '#1976d2'
@@ -722,7 +728,11 @@ Promise.all([
     catNames.forEach((c, i) => catColors.set(c, catColor(i)));
 
     // URL state: restore categories, search, era and control values.
-    const wanted = urlState.cats ? catNames.filter(c => urlState.cats.has(c)) : catNames;
+    // Bulk OSM categories are default-off — they add tens of thousands of
+    // markers; enable them from the category panel when needed.
+    const nonBulk = catNames.filter(c => !c.startsWith('osm '));
+    defaultCats = new Set(nonBulk.length ? nonBulk : catNames);
+    const wanted = urlState.cats ? catNames.filter(c => urlState.cats.has(c)) : [...defaultCats];
     (wanted.length ? wanted : catNames).forEach(c => selectedCats.add(c));
     searchInput.value = urlState.q;
     if (['markers', 'heat'].includes(urlState.mode)) displayMode.value = urlState.mode;

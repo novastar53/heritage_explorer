@@ -57,6 +57,21 @@ source, in the same record shape. Two adapters produce them:
   The WDQS endpoint sometimes rate-limits to 1 req/min; the script waits it
   out and never overwrites an existing file with an empty result.
 
+- **`sources/osm.py`** — bulk-fetches heritage-relevant OpenStreetMap data for
+  all of India via Overpass: ~42,000 Hindu temples plus mosques, churches,
+  Jain/Buddhist/Sikh places of worship, forts, archaeological sites and
+  stepwells. OSM is the only source that approaches exhaustive coverage
+  *with coordinates*. Objects tagged with a Wikidata QID are automatically
+  unified with the Wikidata designation records during the merge.
+
+  ```bash
+  python sources/osm.py && python convert.py --merge-only
+  ```
+
+  These categories are large, so the explorer leaves them **off by default** —
+  enable them from the category panel (they render on a canvas layer with
+  chunked cluster loading, so tens of thousands of markers stay usable).
+
 - **`sources/import_csv.py`** — the catch-all for anything you can get into a
   CSV or GeoJSON: ASI circle lists, state archaeology board notifications,
   university department gazetteers. Column names are matched loosely
@@ -66,6 +81,11 @@ source, in the same record shape. Two adapters produce them:
   python sources/import_csv.py asi_aurangabad.csv --category "asi aurangabad circle"
   python convert.py --merge-only
   ```
+
+  Note on government registries (e.g. TN HR&CE's ~40,000 temples): they
+  publish names by district but generally **no coordinates**, so they can't
+  be mapped directly — they need geocoding or name-matching against the OSM
+  data first.
 
 The merge dedups external records against your Google places by normalized
 name within 200 m, so e.g. the Wikidata entry for a fort already in your
