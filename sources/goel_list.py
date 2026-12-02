@@ -194,6 +194,66 @@ def clean_monument(s):
     return s
 
 
+V2_LIT_START = "THE LITERARY EVIDENCE"
+V2_LIT_END = "CHAPTER EIGHT"
+# place sub-headings inside the literary chapter: "Varanasi (Uttar Pradesh)",
+# "Ujjain (Madhya Pradesh)", bare "Bihar", "Kashmir"…
+V2_PLACE_HEAD_RE = re.compile(r"^([A-Z][A-Za-z'’ ]{1,30}?)(?:\s*\(([A-Z][A-Za-z ]{2,30})\))?\s*$")
+V2_RULER_RE = re.compile(r"^(.{3,70}?)\s*\(AD\s+[\d\s–—-]+\)\s*$")
+V2_KEYWORD_RE = re.compile(r"\b(temple|temples|idol|idols|idol-house|pagoda|deval|mandir)\b", re.I)
+V2_BOOKTITLE_RE = re.compile(r"-[aiu]-|^[A-Z][a-z]+-i-|\b(Masir|Futuh|Namah|Akhbari|Tabari|"
+                             r"Nasiri|Siyar|Wassaf|Daudi|Khani|Siphir|Bilad|Kilam|Amsar|Mahru|Shahi|Alfi|Masir)\b")
+
+
+def parse_book_vol2_literary(lines):
+    """Place sub-headings in the literary chapter whose following prose talks
+    about temples/idols. Facts only: place, state, and the ruler context."""
+    try:
+        start = next(i for i, ln in enumerate(lines) if ln == V2_LIT_START)
+        end = next(i for i, ln in enumerate(lines) if ln == V2_LIT_END and i > start)
+    except StopIteration:
+        sys.exit("could not locate the literary chapter")
+    chapter = [ln.strip() for ln in lines[start:end]]
+
+    records = []
+    ruler = ""
+    for i, ln in enumerate(chapter):
+        if not ln:
+            continue
+        m = V2_RULER_RE.match(ln)
+        if m:
+            ruler = m.group(1).strip()
+            continue
+        m = V2_PLACE_HEAD_RE.match(ln)
+        if not m:
+            continue
+        name, state = m.group(1).strip(), (m.group(2) or "").strip()
+        if (V2_BOOKTITLE_RE.search(name) or len(name.split()) > 3
+                or re.search(r"\d", name + state) or name.isupper()
+                or HEADING_STOPLIST.match(name)
+                or re.search(r"\b(evidence|places|islands?|environs)\b", name, re.I)):
+            continue
+        st = valid_state(state) if state else ""
+        if state and not st:  # parenthetical that isn't a state -> not a place heading
+            continue
+        # the following prose must actually discuss temple destruction
+        blob = " ".join(x for x in chapter[i + 1:i + 40] if x)
+        if not V2_KEYWORD_RE.search(blob):
+            continue
+        fate = f"Literary evidence ({ruler})" if ruler else "Literary evidence"
+        # compound headings ("Vidisha and Ujjain") are two localities
+        parts = [p.strip() for p in re.split(r"\s+and\s+|\s+&\s+", name) if p.strip()]
+        for part in parts:
+            records.append({
+                "monument": "Temple site",
+                "place": fold(part),
+                "district": "",
+                "state": canon_state(st) if st else "",
+                "fate": fate,
+            })
+    return records
+
+
 def parse_book_vol2(path):
     lines = [ln.strip() for ln in open(path, encoding="utf-8", errors="replace")]
     try:
@@ -253,7 +313,37 @@ def parse_book_vol2(path):
             "state": canon_state(state) if state else "",
             "fate": "Epigraphic evidence",
         })
+
+    # 3) the literary chapter's place sub-headings; a place already covered by
+    # the epigraphic list gets its fates merged instead of a second record
+    by_place = {(norm(r["place"]), norm(r["state"])): r for r in records}
+    for r in parse_book_vol2_literary(lines):
+        key = (norm(r["place"]), norm(r["state"]))
+        existing = by_place.get(key) or next(
+            (v for (p, s), v in by_place.items() if p == key[0] and (not s or not key[1])), None)
+        if existing:
+            if r["fate"] not in existing["fate"]:
+                existing["fate"] += "; " + r["fate"]
+        else:
+            records.append(r)
+            by_place[key] = r
     return records
+
+
+# Medieval/alternate spellings in the text -> a GeoNames-resolvable modern name.
+PLACE_ALIASES = {
+    "warrangal": "Warangal", "devagiri": "Daulatabad", "vijayanagar": "Hampi",
+    "srinangapatnam": "Srirangapatna", "srirangapatnam": "Srirangapatna",
+    "kumbhalgadh": "Kumbhalgarh", "mandalgadh": "Mandalgarh",
+    "ranthambhor": "Ranthambore", "kalahasti": "Srikalahasti",
+    "dwarasamudra": "Halebid", "nagarkot kangra": "Kangra",
+    "dewarconda": "Devarakonda", "girnar": "Junagadh", "kullum": "Gulbarga",
+    "kambhalner": "Kambhalner",
+}
+
+# Literary-chapter headings that are people, topics or meta-notes, not places.
+HEADING_STOPLIST = re.compile(
+    r"^(sufi\b|general\b|akhbarat|sikh temples|unidentified)", re.I)
 
 
 def load_geonames(gdir):
@@ -337,16 +427,19 @@ def main():
     matched, unmatched = [], []
     for r in records:
         pname = norm(r["place"])
+        pname = norm(PLACE_ALIASES.get(pname, pname))
         gnames = state_group(r["state"]) | {r["state"]}
         scodes = {admin1[s.lower()] for s in gnames if s.lower() in admin1}
-        if scodes:
-            cands = [g for g in by_name.get(pname, []) if g["admin1"] in scodes]
-        else:
-            # no state in the text: accept only a dominant India-wide match
-            # (Delhi, Mathura…) — top candidate must dwarf the runner-up
+        cands = [g for g in by_name.get(pname, []) if g["admin1"] in scodes] if scodes else []
+        if not cands:
+            # stateless (or state mismatch — the book's geography is medieval):
+            # accept a unique India-wide name (Somnath…) or a dominant city
+            # that dwarfs the runner-up (Delhi, Mathura…)
             allc = sorted(by_name.get(pname, []), key=lambda g: -g["pop"])
-            cands = [allc[0]] if allc and allc[0]["pop"] >= 50000 and \
-                (len(allc) == 1 or allc[0]["pop"] >= 10 * max(allc[1]["pop"], 1)) else []
+            if len(allc) == 1:
+                cands = allc
+            elif allc and allc[0]["pop"] >= 50000 and allc[0]["pop"] >= 10 * max(allc[1]["pop"], 1):
+                cands = [allc[0]]
         if cands:
             # prefer same district, then population
             dnorm = norm(r["district"])
