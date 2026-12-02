@@ -117,6 +117,23 @@ source, in the same record shape. Two adapters produce them:
   python convert.py --merge-only
   ```
 
+- **`sources/tirtha_list.py`** — extracts the tirtha lists from Lakshmidhara's
+  *Tirthavivecana-kanda* (Krtya-kalpataru, 12th c.; Baroda 1942 edition, CC-0
+  digitization): the Classified Index's ~370 subsidiary tirtha names grouped
+  under their parent kshetras, plus the edition's Topographical Notes.
+  The ~25 major kshetras (Kashi, Prayaga, Gaya, Kuruksetra, Puskara, Mathura,
+  Ujjayini, Badrika, Dvaraka, Kedara, Naimisa, Prabhasa…) are placed at their
+  modern cities via state-filtered GeoNames lookups (tirtha names are common
+  temple names, so state filters and curated coordinates guard against
+  same-named villages elsewhere). Subsidiary names are kept in
+  `registries/tirtha_index.csv` with transliterations — most are medieval
+  local tirthas that can't be reliably located today.
+
+  ```bash
+  python sources/tirtha_list.py /path/to/tirtha.txt --geonames /path/to/geonames
+  python convert.py --merge-only
+  ```
+
 - **`sources/import_csv.py`** — the catch-all for anything you can get into a
   CSV or GeoJSON *with coordinates*: ASI circle lists, state archaeology board
   notifications, university department gazetteers. Column names are matched
