@@ -134,6 +134,22 @@ source, in the same record shape. Two adapters produce them:
   python convert.py --merge-only
   ```
 
+- **`sources/puranic_tirthas.py`** — imports a pre-1200 tirtha gazetteer (JSON
+  extracts from 11 Sanskrit sources: Mahabharata, Kurma/Matsya/Vamana/Kalika/
+  Agni/Vayu/Brahmanda Puranas, Vishnusmriti, Early Skandapurana, Krtyakalpataru).
+  Each source becomes one category (`tirthas (mahabharata)`, …). Entries are
+  placed at their proposed modern identification via state-filtered GeoNames
+  lookup (parenthetical alternatives like "Prabhas Patan (Somnath)" are tried
+  part by part); rivers, regions and unresolved entries stay in
+  `registries/puranic_tirthas.csv`. Records carry the textual reference
+  (e.g. "Mahābhārata 13.26.9"), attestation status and identification
+  confidence in their tags.
+
+  ```bash
+  python sources/puranic_tirthas.py /path/to/pre1200_tirtha_json --geonames /path/to/geonames
+  python convert.py --merge-only
+  ```
+
 - **`sources/import_csv.py`** — the catch-all for anything you can get into a
   CSV or GeoJSON *with coordinates*: ASI circle lists, state archaeology board
   notifications, university department gazetteers. Column names are matched

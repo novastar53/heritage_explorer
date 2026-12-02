@@ -1,0 +1,287 @@
+source,name,reference,site_type,confidence,modern,region,mapped
+agni_purana_109,Puṣkara,109.5–8,tirtha,high,Pushkar,Rajasthan,yes
+agni_purana_109,Jambūmārga,109.9,tirtha,unresolved,,,no
+agni_purana_109,Taṇḍulikāśrama,109.9,tirtha,unresolved,,,no
+agni_purana_109,Karṇāśrama,109.10,tirtha,unresolved,,,no
+agni_purana_109,Koṭitīrtha,109.10,tirtha,unresolved,,,no
+agni_purana_109,Narmadā,109.10,river,high,,Madhya Pradesh–Gujarat,no
+agni_purana_109,Arbuda,109.10,tirtha,high,Mount Abu,Rajasthan,yes
+agni_purana_109,Carmaṇvatī,109.10,river,unresolved,,,no
+agni_purana_109,Sindhu,109.10,river,unresolved,,,no
+agni_purana_109,Somanātha,109.10,tirtha,high,Prabhas Patan (Somnath),Gujarat,no
+agni_purana_109,Prabhāsa,109.10,tirtha,high,Prabhas Patan (Somnath),Gujarat,no
+agni_purana_109,Sarasvatī-samudra-saṅgama,109.11,tirtha,high,Prabhas Patan (Somnath),Gujarat,no
+agni_purana_109,Piṇḍāraka,109.11,tirtha,high,Dwarka,Gujarat,yes
+agni_purana_109,Dvārakā,109.11,tirtha,high,Dwarka,Gujarat,yes
+agni_purana_109,Gomatī,109.11,river,high,Dwarka,Gujarat,no
+agni_purana_109,Pañcanada,109.12,tirtha,unresolved,,,no
+agni_purana_109,Devikā,109.12,river,low,Jammu region,Jammu and Kashmir,no
+agni_purana_109,Vinaśana,109.13,tirtha,low,,Haryana–Rajasthan region (historical identifications disputed),no
+agni_purana_109,Nāgodbheda,109.13,tirtha,low,,Haryana–Rajasthan region (historical identifications disputed),no
+agni_purana_109,Kumārakoṭi,109.13,tirtha,high,Kurukshetra/Thanesar,Haryana,yes
+agni_purana_109,Kurukṣetra,109.14–16,tirtha,high,Kurukshetra/Thanesar,Haryana,yes
+agni_purana_109,Sannihitī,109.15,tirtha,high,Kurukshetra/Thanesar,Haryana,yes
+agni_purana_109,Gaṅgādvāra,109.16,tirtha,high,Haridwar,Uttarakhand,yes
+agni_purana_109,Kaṇakhala,109.17,tirtha,high,Kankhal (Haridwar),Uttarakhand,yes
+agni_purana_109,Brahmāvarta,109.17,tirtha,unresolved,,,no
+agni_purana_109,Bhṛgutuṅga,109.18,tirtha,unresolved,,,no
+agni_purana_109,Kubjāmra,109.18,tirtha,high,Haridwar,Uttarakhand,yes
+agni_purana_109,Gaṅgodbheda,109.18,tirtha,unresolved,,,no
+agni_purana_109,Vārāṇasī,109.18,tirtha,high,Varanasi,Uttar Pradesh,yes
+agni_purana_109,Avimukta,109.18,tirtha,high,Varanasi,Uttar Pradesh,yes
+agni_purana_109,Kapālamocana,109.19,tirtha,high,Varanasi,Uttar Pradesh,yes
+agni_purana_109,Prayāga,109.19,tirtha,high,Prayagraj,Uttar Pradesh,yes
+agni_purana_109,Gomatī-Gaṅgā saṅgama,109.19,tirtha,unresolved,,,no
+agni_purana_109,Rājagṛha,109.20,tirtha,high,Rajgir,Bihar,yes
+agni_purana_109,Śālagrāma,109.20,tirtha,high,,Gandaki Province,no
+brahmanda_purana_upodghata_13,Amarakaṇṭaka,Upodghāta 13.4–16,tirtha,high,Amarkantak,Madhya Pradesh,yes
+brahmanda_purana_upodghata_13,Narmadā,Upodghāta 13.8,river,high,,Madhya Pradesh–Gujarat,no
+brahmanda_purana_upodghata_13,Mahendra,Upodghāta 13.17,tirtha,unresolved,,,no
+brahmanda_purana_upodghata_13,Saptagodāvarī,Upodghāta 13.19,tirtha,high,,Maharashtra–Telangana–Andhra Pradesh,no
+brahmanda_purana_upodghata_13,Gokarṇa,Upodghāta 13.19–21,tirtha,medium,Gokarna,Karnataka,yes
+brahmanda_purana_upodghata_13,Tāmraparṇī,Upodghāta 13.24–25,river,unresolved,,,no
+brahmanda_purana_upodghata_13,Kumārī,Upodghāta 13.28–30,tirtha,high,Kanyakumari,Tamil Nadu,yes
+brahmanda_purana_upodghata_13,Kāverī-source,Upodghāta 13.28–30,river-source,unresolved,,,no
+brahmanda_purana_upodghata_13,Śrīparvata,Upodghāta 13.28–30,tirtha,high,Srisailam,Andhra Pradesh,yes
+brahmanda_purana_upodghata_13,Pañcanada,Upodghāta 13.57,tirtha,unresolved,,,no
+brahmanda_purana_upodghata_13,Sindhu-sāgarasaṅgama,Upodghāta 13.57,tirtha,unresolved,,,no
+brahmanda_purana_upodghata_13,Mānasa,Upodghāta 13.58,tirtha,unresolved,,,no
+brahmanda_purana_upodghata_13,Kurukṣetra,Upodghāta 13.65–68,tirtha,high,Kurukshetra/Thanesar,Haryana,yes
+brahmanda_purana_upodghata_13,Sarasvatī,Upodghāta 13.67–69,river,low,,Haryana–Rajasthan region (historical identifications disputed),no
+brahmanda_purana_upodghata_13,Vinaśana,Upodghāta 13.69–71,tirtha,low,,Haryana–Rajasthan region (historical identifications disputed),no
+brahmanda_purana_upodghata_13,Plakṣaprasravaṇa,Upodghāta 13.69–71,tirtha,low,,Haryana–Rajasthan region (historical identifications disputed),no
+brahmanda_purana_upodghata_13,Dṛṣadvatī,Upodghāta 13.69–71,river,low,,Haryana–Rajasthan region (historical identifications disputed),no
+brahmanda_purana_upodghata_13,Yamunā-source,Upodghāta 13.69–71,river-source,high,,Uttarakhand–Uttar Pradesh and downstream,no
+brahmanda_purana_upodghata_13,Mahālaya,Upodghāta 13.83–85,tirtha,unresolved,,,no
+early_skandapurana_varanasi,Avimukteśvara,29 (Vārāṇasīmāhātmya),tirtha,high,Varanasi,Uttar Pradesh,yes
+early_skandapurana_varanasi,Goprekṣeśvara,29,tirtha,high,Varanasi,Uttar Pradesh,yes
+early_skandapurana_varanasi,Vṛṣadhvaja,29,tirtha,high,Varanasi,Uttar Pradesh,yes
+early_skandapurana_varanasi,Upaśāntaśiva,29,tirtha,high,Varanasi,Uttar Pradesh,yes
+early_skandapurana_varanasi,Hiraṇyagarbha,29,tirtha,high,Varanasi,Uttar Pradesh,yes
+early_skandapurana_varanasi,Svalīneśvara,29,tirtha,high,Varanasi,Uttar Pradesh,yes
+early_skandapurana_varanasi,Vyāghreśvara,29,tirtha,high,Varanasi,Uttar Pradesh,yes
+early_skandapurana_varanasi,Jyeṣṭhasthāna,29,tirtha,high,Varanasi,Uttar Pradesh,yes
+early_skandapurana_varanasi,Śaileśvara,29,tirtha,high,Varanasi,Uttar Pradesh,yes
+early_skandapurana_varanasi,Saṅgameśvara,29,tirtha,high,Varanasi,Uttar Pradesh,yes
+early_skandapurana_varanasi,Madhyameśvara,29,tirtha,high,Varanasi,Uttar Pradesh,yes
+early_skandapurana_varanasi,Śukreśvara,29,tirtha,high,Varanasi,Uttar Pradesh,yes
+early_skandapurana_varanasi,Jambukeśa,29,tirtha,high,Varanasi,Uttar Pradesh,yes
+early_skandapurana_varanasi,Pāśupatīśvara,29.82d,tirtha,high,Varanasi,Uttar Pradesh,yes
+kalika_purana,Kāmarūpa,78–83,region,high,Guwahati,Assam,no
+kalika_purana,Kāmākhyā-guhā,80,tirtha,high,"Nilachal Hill, Guwahati",Assam,yes
+kalika_purana,Kāma-guhā,80,tirtha,high,"Nilachal Hill, Guwahati",Assam,yes
+kalika_purana,Karatoyā,80,river,medium,,North Bengal–Bangladesh region,no
+kalika_purana,Jalpīśa-liṅga,80,tirtha,medium,Jalpaiguri region,West Bengal,no
+kalika_purana,Nandīkuṇḍa,80,tirtha,unresolved,,,no
+kalika_purana,Siddheśvarī Yoni,80,tirtha,medium,Jalpaiguri region,West Bengal,no
+kalika_purana,Suvarṇamānasā,80,river,unresolved,,,no
+kalika_purana,Trisrotā,80,river,unresolved,,,no
+kalika_purana,Nilakūṭa / Nīlācala,79–80,tirtha,high,"Nilachal Hill, Guwahati",Assam,yes
+kalika_purana,Vasiṣṭhakuṇḍa,81,tirtha,high,Guwahati,Assam,yes
+kalika_purana,Ravikṣetra,81,region,unresolved,,,no
+kalika_purana,Kapotakuṇḍa,81,tirtha,unresolved,,,no
+kalika_purana,Karaṇakuṇḍa,81,tirtha,unresolved,,,no
+kalika_purana,Gandhamādana,81,tirtha,unresolved,,,no
+kalika_purana,Maṇikūṭa,81,tirtha,medium,Hajo,Assam,yes
+kalika_purana,Bhadrakāma,81,tirtha,unresolved,,,no
+kalika_purana,Lauhitya,81,river,high,,Assam,no
+kalika_purana,Bhasmakūṭa,82,tirtha,high,Guwahati,Assam,yes
+kalika_purana,Ugratārā,82–83,tirtha,high,Guwahati,Assam,yes
+kalika_purana,Dikkaravāsinī,83,tirtha,unresolved,,,no
+kalika_purana,Śṛṅgāṭa,83,tirtha,unresolved,,,no
+krtyakalpataru_tirthavivecanakanda,Vārāṇasī,Vārāṇasīmāhātmya,tirtha,high,Varanasi,Uttar Pradesh,yes
+krtyakalpataru_tirthavivecanakanda,Prayāga,Prayāgamāhātmya,tirtha,high,Prayagraj,Uttar Pradesh,yes
+krtyakalpataru_tirthavivecanakanda,Gaṅgā,Gaṅgāmāhātmya,river,high,,North India,no
+krtyakalpataru_tirthavivecanakanda,Gayā,Gayāmāhātmya,tirtha,high,Gaya,Bihar,yes
+krtyakalpataru_tirthavivecanakanda,Kurukṣetra,Kurukṣetramāhātmya,tirtha,high,Kurukshetra/Thanesar,Haryana,yes
+krtyakalpataru_tirthavivecanakanda,Pṛthūdaka,Pṛthūdakamāhātmya,tirtha,high,Pehowa,Haryana,yes
+krtyakalpataru_tirthavivecanakanda,Puṣkara,Puṣkaramāhātmya,tirtha,high,Pushkar,Rajasthan,yes
+krtyakalpataru_tirthavivecanakanda,Mathurā,Mathurāmāhātmya,tirtha,high,Mathura,Uttar Pradesh,yes
+krtyakalpataru_tirthavivecanakanda,Ujjayinī,Ujjayinīmāhātmya,tirtha,high,Ujjain,Madhya Pradesh,yes
+krtyakalpataru_tirthavivecanakanda,Narmadā,Narmadāmāhātmya,river,high,,Madhya Pradesh–Gujarat,no
+krtyakalpataru_tirthavivecanakanda,Kubjāmraka,Kubjāmrakamāhātmya,tirtha,high,Haridwar,Uttarakhand,yes
+krtyakalpataru_tirthavivecanakanda,Sūkara,Sūkaramāhātmya,tirtha,medium,Soron,Uttar Pradesh,yes
+krtyakalpataru_tirthavivecanakanda,Kokāmukha,Kokāmukhamāhātmya,tirtha,unresolved,,,no
+krtyakalpataru_tirthavivecanakanda,Badarikā,Badarikāmāhātmya,tirtha,high,Badrinath,Uttarakhand,yes
+krtyakalpataru_tirthavivecanakanda,Mandāra,Mandāramāhātmya,tirtha,medium,"Mandar Hill, Banka district",Bihar,yes
+krtyakalpataru_tirthavivecanakanda,Śālagrāma,Śālagrāmamāhātmya,tirtha,high,,Gandaki Province,no
+krtyakalpataru_tirthavivecanakanda,Stutasvāmin,Stutasvāmimāhātmya,tirtha,unresolved,,,no
+krtyakalpataru_tirthavivecanakanda,Dvārakā,Dvārakāmāhātmya,tirtha,high,Dwarka,Gujarat,yes
+krtyakalpataru_tirthavivecanakanda,Lohārgala,Lohārgalamāhātmya,tirtha,unresolved,,,no
+krtyakalpataru_tirthavivecanakanda,Kedāra,Kedāramāhātmya,tirtha,high,Kedarnath,Uttarakhand,yes
+krtyakalpataru_tirthavivecanakanda,Naimiṣa,Naimiṣamāhātmya,tirtha,high,Naimisharanya (Nimsar),Uttar Pradesh,yes
+krtyakalpataru_tirthavivecanakanda,Ayodhyā,"Miscellaneous tīrthas, printed p.252",tirtha,high,Ayodhya,Uttar Pradesh,yes
+krtyakalpataru_tirthavivecanakanda,Gopratāra,"Miscellaneous tīrthas, printed p.234",tirtha,medium,"Guptar Ghat, Ayodhya",Uttar Pradesh,yes
+krtyakalpataru_tirthavivecanakanda,Citrakūṭa,"Miscellaneous tīrthas, printed p.251",tirtha,high,Chitrakoot,Uttar Pradesh–Madhya Pradesh,yes
+krtyakalpataru_tirthavivecanakanda,Mahodaya,"Miscellaneous tīrthas, printed p.237",tirtha,high,Kannauj,Uttar Pradesh,yes
+krtyakalpataru_tirthavivecanakanda,Girivraja,"Miscellaneous tīrthas, printed p.144",tirtha,high,Rajgir,Bihar,yes
+krtyakalpataru_tirthavivecanakanda,Nāgasāhvaya,"Miscellaneous tīrthas, printed p.252",tirtha,high,Hastinapur,Uttar Pradesh,yes
+krtyakalpataru_tirthavivecanakanda,Kauśāmba,"Miscellaneous tīrthas, printed p.245",tirtha,high,Kaushambi,Uttar Pradesh,yes
+krtyakalpataru_tirthavivecanakanda,Kālañjara,"Miscellaneous tīrthas, printed p.244",tirtha,high,Kalinjar,Uttar Pradesh,yes
+krtyakalpataru_tirthavivecanakanda,Prabhāsa,"Dvārakāmāhātmya / index, printed p.226",tirtha,high,Prabhas Patan (Somnath),Gujarat,no
+krtyakalpataru_tirthavivecanakanda,Raivataka,"Dvārakāmāhātmya / index, printed p.227",tirtha,high,"Girnar hill, Junagadh",Gujarat,yes
+krtyakalpataru_tirthavivecanakanda,Piṇḍāraka,"Index, printed p.247",tirtha,high,Dwarka,Gujarat,yes
+krtyakalpataru_tirthavivecanakanda,Amarakaṇṭaka,"Index, printed p.200",tirtha,high,Amarkantak,Madhya Pradesh,yes
+krtyakalpataru_tirthavivecanakanda,Amareśvara,"Index, printed p.236",tirtha,medium,Omkareshwar,Madhya Pradesh,yes
+krtyakalpataru_tirthavivecanakanda,Māhiṣmatī,"Index, printed p.253",tirtha,medium,Maheshwar,Madhya Pradesh,yes
+krtyakalpataru_tirthavivecanakanda,Vidiśā,"Index, printed p.241",tirtha,high,Vidisha,Madhya Pradesh,yes
+krtyakalpataru_tirthavivecanakanda,Arbuda,"Index, printed p.253",tirtha,high,Mount Abu,Rajasthan,yes
+krtyakalpataru_tirthavivecanakanda,Gaṅgāsāgara,"Index, printed p.250",tirtha,high,Sagar Island,West Bengal,no
+krtyakalpataru_tirthavivecanakanda,Kanakhala,"Index, printed pp.168,239",tirtha,high,Kankhal (Haridwar),Uttarakhand,yes
+krtyakalpataru_tirthavivecanakanda,Vṛndāvana,"Mathurāmāhātmya, printed p.187",tirtha,high,Vrindavan,Uttar Pradesh,yes
+krtyakalpataru_tirthavivecanakanda,Govardhana,"Mathurāmāhātmya, printed p.192",tirtha,high,Govardhan,Uttar Pradesh,yes
+krtyakalpataru_tirthavivecanakanda,Rādhākuṇḍa,"Mathurāmāhātmya, printed p.190",tirtha,high,Govardhan,Uttar Pradesh,yes
+krtyakalpataru_tirthavivecanakanda,Viśveśvara,"Vārāṇasīmāhātmya, printed p.93",tirtha,high,Varanasi,Uttar Pradesh,yes
+kurma_purana,Gaṅgā,Uttaravibhāga 20.29,river,high,,North India,no
+kurma_purana,Prayāga,Uttaravibhāga 20.29,tirtha,high,Prayagraj,Uttar Pradesh,yes
+kurma_purana,Amarakaṇṭaka,Uttaravibhāga 20.29,tirtha,high,Amarkantak,Madhya Pradesh,yes
+kurma_purana,Gayā,Uttaravibhāga 20.30–36,tirtha,high,Gaya,Bihar,yes
+kurma_purana,Varāhaparvata,Uttaravibhāga 20.32–36,tirtha,unresolved,,,no
+kurma_purana,Vārāṇasī,Uttaravibhāga 20.32–36,tirtha,high,Varanasi,Uttar Pradesh,yes
+kurma_purana,Prabhāsa,Uttaravibhāga 20.32–36,tirtha,high,Prabhas Patan (Somnath),Gujarat,no
+kurma_purana,Bilvaka,Uttaravibhāga 20.32–36,tirtha,unresolved,,,no
+kurma_purana,Nīlaparvata,Uttaravibhāga 20.32–36,tirtha,unresolved,,,no
+kurma_purana,Kurukṣetra,Uttaravibhāga 20.32–36,tirtha,high,Kurukshetra/Thanesar,Haryana,yes
+kurma_purana,Kubjāmra,Uttaravibhāga 20.32–36,tirtha,high,Haridwar,Uttarakhand,yes
+kurma_purana,Bhṛgutuṅga,Uttaravibhāga 20.32–36,tirtha,unresolved,,,no
+kurma_purana,Mahālaya,Uttaravibhāga 20.32–36,tirtha,unresolved,,,no
+kurma_purana,Kedāra,Uttaravibhāga 20.32–36,tirtha,high,Kedarnath,Uttarakhand,yes
+kurma_purana,Phalgu,Uttaravibhāga 20.32–36,river,high,Gaya,Bihar,no
+kurma_purana,Naimiṣa,Uttaravibhāga 20.32–36,tirtha,high,Naimisharanya (Nimsar),Uttar Pradesh,yes
+kurma_purana,Sarasvatī,Uttaravibhāga 20.32–36,river,low,,Haryana–Rajasthan region (historical identifications disputed),no
+kurma_purana,Puṣkara,Uttaravibhāga 20.32–36,tirtha,high,Pushkar,Rajasthan,yes
+kurma_purana,Narmadā,Uttaravibhāga 20.32–36,river,high,,Madhya Pradesh–Gujarat,no
+kurma_purana,Kuśāvarta,Uttaravibhāga 20.32–36,tirtha,unresolved,,,no
+kurma_purana,Śrīśaila,Uttaravibhāga 20.32–36,tirtha,high,Srisailam,Andhra Pradesh,yes
+kurma_purana,Vetravatī,Uttaravibhāga 20.32–36,river,high,,Madhya Pradesh–Uttar Pradesh,no
+kurma_purana,Vipāśā,Uttaravibhāga 20.32–36,river,high,,Himachal Pradesh–Punjab,no
+kurma_purana,Godāvarī,Uttaravibhāga 20.32–36,river,high,,Maharashtra–Telangana–Andhra Pradesh,no
+kurma_purana,Prayāga,Uttaravibhāga 34.4,tirtha,high,Prayagraj,Uttar Pradesh,yes
+kurma_purana,Gayā,Uttaravibhāga 34.7–15,tirtha,high,Gaya,Bihar,yes
+kurma_purana,Prabhāsa,Uttaravibhāga 34.16–17,tirtha,high,Prabhas Patan (Somnath),Gujarat,no
+kurma_purana,Traiyambaka,Uttaravibhāga 34.18,tirtha,high,Trimbakeshwar,Maharashtra,yes
+kurma_purana,Ekāmra,Uttaravibhāga 34.23,tirtha,high,Bhubaneswar,Odisha,yes
+kurma_purana,Puruṣottama,Uttaravibhāga 34.27,tirtha,high,Puri,Odisha,yes
+kurma_purana,Gokarṇa,Uttaravibhāga 34.29–30,tirtha,medium,Gokarna,Karnataka,yes
+mahabharata,Candrabhāgā,13.26.7,river,high,,Jammu and Kashmir–Punjab,no
+mahabharata,Vitastā,13.26.7,river,high,,Kashmir–Punjab,no
+mahabharata,Kaśmīramaṇḍala,13.26.8,region,low,Jammu region,Jammu and Kashmir,no
+mahabharata,Puṣkara,13.26.9,tirtha,high,Pushkar,Rajasthan,yes
+mahabharata,Prabhāsa,13.26.9; 13.26.51,tirtha,high,Prabhas Patan (Somnath),Gujarat,no
+mahabharata,Naimiṣa,13.26.9; 13.26.32,tirtha,high,Naimisharanya (Nimsar),Uttar Pradesh,yes
+mahabharata,Gaṅgādvāra,13.26.12,tirtha,high,Haridwar,Uttarakhand,yes
+mahabharata,Kuśāvarta,13.26.12,tirtha,unresolved,,,no
+mahabharata,Bilvaka,13.26.12,tirtha,unresolved,,,no
+mahabharata,Kālikāśrama,13.26.22,tirtha,unresolved,,,no
+mahabharata,Vipāśā,13.26.22,river,high,,Himachal Pradesh–Punjab,no
+mahabharata,Devadāruvana,13.26.25,tirtha,unresolved,,,no
+mahabharata,Kuśastamba,13.26.26,tirtha,high,Kannauj,Uttar Pradesh,yes
+mahabharata,Citrakūṭa,13.26.27,tirtha,high,Chitrakoot,Uttar Pradesh–Madhya Pradesh,yes
+mahabharata,Janasthāna,13.26.27,tirtha,unresolved,,,no
+mahabharata,Mandākinī,13.26.27,river,high,Chitrakoot,Uttar Pradesh–Madhya Pradesh,no
+mahabharata,Kauśikīdvāra,13.26.30,tirtha,high,,Bihar–Nepal,no
+mahabharata,Naimiṣa Svargatīrtha,13.26.32,tirtha,high,Naimisharanya (Nimsar),Uttar Pradesh,yes
+mahabharata,Gaṅgā-Yamunā saṅgama,13.26.34,tirtha,high,Prayagraj,Uttar Pradesh,yes
+mahabharata,Kālañjara,13.26.34,tirtha,high,Kalinjar,Uttar Pradesh,yes
+mahabharata,Prayāga,13.26.36,tirtha,high,Prayagraj,Uttar Pradesh,yes
+mahabharata,Gayā,13.26.40,tirtha,high,Gaya,Bihar,yes
+mahabharata,Narmadā,13.26.47,river,high,,Madhya Pradesh–Gujarat,no
+mahabharata,Kokāmukha,13.26.49,tirtha,unresolved,,,no
+mahabharata,Piṇḍāraka,13.26.54,tirtha,high,Dwarka,Gujarat,yes
+mahabharata,Brahmasaras,13.26.55,tirtha,high,Kurukshetra/Thanesar,Haryana,yes
+mahabharata,Himavat,13.26.57,mountain range,high,,Himalayan region,no
+mahabharata,Puṣkara,3.80.41–59,tirtha,high,Pushkar,Rajasthan,yes
+mahabharata,Jambūmārga,3.80.60–62,tirtha,unresolved,,,no
+mahabharata,Taṇḍulikāśrama,3.80.62,tirtha,unresolved,,,no
+mahabharata,Dharmāraṇya,3.80.65–66,tirtha,unresolved,,,no
+mahabharata,Mahākāla,3.80.68–70,tirtha,high,Ujjain,Madhya Pradesh,yes
+mahabharata,Narmadā,3.80.71,river,high,,Madhya Pradesh–Gujarat,no
+mahabharata,Carmaṇvatī,3.80.73,river,unresolved,,,no
+mahabharata,Arbuda,3.80.74,tirtha,high,Mount Abu,Rajasthan,yes
+mahabharata,Prabhāsa,3.80.77–78,tirtha,high,Prabhas Patan (Somnath),Gujarat,no
+mahabharata,Sarasvatī-samudra-saṅgama,3.80.79,tirtha,high,Prabhas Patan (Somnath),Gujarat,no
+mahabharata,Sindhu-samudra-saṅgama,3.80.85,tirtha,unresolved,,,no
+mahabharata,Pañcanada,3.80.99,tirtha,unresolved,,,no
+mahabharata,Devikā,3.80.110,river,low,Jammu region,Jammu and Kashmir,no
+mahabharata,Vinaśana,3.80.118,tirtha,low,,Haryana–Rajasthan region (historical identifications disputed),no
+mahabharata,Camasodbheda,3.80.119,tirtha,low,,Haryana–Rajasthan region (historical identifications disputed),no
+mahabharata,Nāgodbheda,3.80.120,tirtha,low,,Haryana–Rajasthan region (historical identifications disputed),no
+mahabharata,Kumārakoṭi,3.80.123,tirtha,high,Kurukshetra/Thanesar,Haryana,yes
+mahabharata,Rudrakoṭi,3.80.124–129,tirtha,high,Kurukshetra/Thanesar,Haryana,yes
+matsya_purana_22,Gayā,22.5–6,tirtha,high,Gaya,Bihar,yes
+matsya_purana_22,Vārāṇasī,22.7,tirtha,high,Varanasi,Uttar Pradesh,yes
+matsya_purana_22,Avimukta,22.7,tirtha,high,Varanasi,Uttar Pradesh,yes
+matsya_purana_22,Prayāga,22.8,tirtha,high,Prayagraj,Uttar Pradesh,yes
+matsya_purana_22,Daśāśvamedhika,22.10,tirtha,high,Varanasi,Uttar Pradesh,yes
+matsya_purana_22,Gaṅgādvāra,22.10,tirtha,high,Haridwar,Uttarakhand,yes
+matsya_purana_22,Māyāpurī,22.10,tirtha,high,Haridwar,Uttarakhand,yes
+matsya_purana_22,Kedāra,22.11,tirtha,high,Kedarnath,Uttarakhand,yes
+matsya_purana_22,Gaṅgāsāgara,22.11,tirtha,high,Sagar Island,West Bengal,no
+matsya_purana_22,Brahmasaras,22.12,tirtha,high,Kurukshetra/Thanesar,Haryana,yes
+matsya_purana_22,Naimiṣa,22.12–15,tirtha,high,Naimisharanya (Nimsar),Uttar Pradesh,yes
+matsya_purana_22,Gomatī,22.13,river,high,Naimisharanya (Nimsar),Uttar Pradesh,no
+matsya_purana_22,Yajñavarāha,22.13–15,tirtha,high,Naimisharanya (Nimsar),Uttar Pradesh,yes
+matsya_purana_22,Kurukṣetra,22.18,tirtha,high,Kurukshetra/Thanesar,Haryana,yes
+matsya_purana_22,Sarayū,22.19,river,high,Ayodhya region,Uttar Pradesh,no
+matsya_purana_22,Irāvatī,22.19,river,unresolved,,,no
+matsya_purana_22,Yamunā,22.20,river,high,,Uttarakhand–Uttar Pradesh and downstream,no
+matsya_purana_22,Devikā,22.20,river,low,Jammu region,Jammu and Kashmir,no
+matsya_purana_22,Candrabhāgā,22.20,river,high,,Jammu and Kashmir–Punjab,no
+matsya_purana_22,Dṛṣadvatī,22.20,river,low,,Haryana–Rajasthan region (historical identifications disputed),no
+matsya_purana_22,Vetravatī,22.20,river,high,,Madhya Pradesh–Uttar Pradesh,no
+matsya_purana_22,Jambūmārga,22.21,tirtha,unresolved,,,no
+matsya_purana_22,Nīlakuṇḍa,22.22,tirtha,unresolved,,,no
+matsya_purana_22,Vipāśā,22.23,river,high,,Himachal Pradesh–Punjab,no
+matsya_purana_22,Sarasvatī,22.23,river,low,,Haryana–Rajasthan region (historical identifications disputed),no
+matsya_purana_22,Vaidyanātha,22.23,tirtha,unresolved,,,no
+matsya_purana_22,Kṣiprā,22.23,river,high,Ujjain region,Madhya Pradesh,no
+matsya_purana_22,Mahākāla,22.23,tirtha,high,Ujjain,Madhya Pradesh,yes
+matsya_purana_22,Kālañjara,22.23,tirtha,high,Kalinjar,Uttar Pradesh,yes
+matsya_purana_22,Viṣṇupada,22.24,tirtha,high,Gaya,Bihar,yes
+matsya_purana_22,Narmadā,22.24,river,high,,Madhya Pradesh–Gujarat,no
+matsya_purana_22,Saptagodāvarī,22.77,tirtha,high,,Maharashtra–Telangana–Andhra Pradesh,no
+vamana_purana,Kurukṣetra,Saromāhātmya 11–21,tirtha,high,Kurukshetra/Thanesar,Haryana,yes
+vamana_purana,Sthānutīrtha,"Saromāhātmya, Kurukṣetra cycle",tirtha,high,Kurukshetra/Thanesar,Haryana,yes
+vamana_purana,Saptasārasvata,Saromāhātmya 11–12,tirtha,high,Kurukshetra/Thanesar,Haryana,yes
+vamana_purana,Sarasvatī,Saromāhātmya 11–12,river,low,,Haryana–Rajasthan region (historical identifications disputed),no
+vamana_purana,Pṛthūdaka,Saromāhātmya 18.16 (edition numbering),tirtha,high,Pehowa,Haryana,yes
+vamana_purana,Viśvāmitratīrtha,Saromāhātmya 18.14 (edition numbering),tirtha,high,Pehowa,Haryana,yes
+vamana_purana,Śālihotratīrtha,Saromāhātmya 16.4 (edition numbering),tirtha,high,Kurukshetra/Thanesar,Haryana,yes
+vamana_purana,Puṣkaratīrtha,Saromāhātmya 16.21 (edition numbering),tirtha,high,Kurukshetra/Thanesar,Haryana,yes
+vamana_purana,Naimiṣa,"Saromāhātmya, Sarasvatī origins",tirtha,high,Naimisharanya (Nimsar),Uttar Pradesh,yes
+vamana_purana,Puṣkara,"Saromāhātmya, Sarasvatī origins",tirtha,high,Pushkar,Rajasthan,yes
+vamana_purana,Gaṅgādvāra,"Saromāhātmya, Sarasvatī origins",tirtha,high,Haridwar,Uttarakhand,yes
+vamana_purana,Gayā,"Saromāhātmya, Sarasvatī origins",tirtha,high,Gaya,Bihar,yes
+vayu_purana_77,Amarakaṇṭaka,77.1 ff.,tirtha,high,Amarkantak,Madhya Pradesh,yes
+vayu_purana_77,Narmadā,77 (sacred places for piṇḍa offerings),river,high,,Madhya Pradesh–Gujarat,no
+vayu_purana_77,Mahendra,77 (sacred mountains for śrāddha),tirtha,unresolved,,,no
+vayu_purana_77,Mahākūṭa,77.53 (reported in translation notes),tirtha,unresolved,,,no
+vayu_purana_77,Trikakuda,77.53 (reported in translation notes),tirtha,unresolved,,,no
+vishnu_smriti_85,Puṣkara,85.1–3,tirtha,high,Pushkar,Rajasthan,yes
+vishnu_smriti_85,Gayāśīrṣa,85.4,tirtha,high,Gaya,Bihar,yes
+vishnu_smriti_85,Vaṭa / Akṣayavaṭa,85.5,tirtha,high,Gaya,Bihar,yes
+vishnu_smriti_85,Amarakaṇṭaka,85.6,tirtha,high,Amarkantak,Madhya Pradesh,yes
+vishnu_smriti_85,Varāhaparvata,85.7,tirtha,unresolved,,,no
+vishnu_smriti_85,Narmadā,85.8,river,high,,Madhya Pradesh–Gujarat,no
+vishnu_smriti_85,Yamunā,85.9,river,high,,Uttarakhand–Uttar Pradesh and downstream,no
+vishnu_smriti_85,Gaṅgā,85.10,river,high,,North India,no
+vishnu_smriti_85,Kuśāvarta,85.11,tirtha,high,Trimbakeshwar,Maharashtra,yes
+vishnu_smriti_85,Binduka,85.12,tirtha,unresolved,,,no
+vishnu_smriti_85,Nīlaparvata,85.13,tirtha,unresolved,,,no
+vishnu_smriti_85,Kanakhala,85.14,tirtha,high,Kankhal (Haridwar),Uttarakhand,yes
+vishnu_smriti_85,Kubjāmra,85.15,tirtha,high,Haridwar,Uttarakhand,yes
+vishnu_smriti_85,Bhṛgutuṅga,85.16,tirtha,unresolved,,,no
+vishnu_smriti_85,Kedāra,85.17,tirtha,high,Kedarnath,Uttarakhand,yes
+vishnu_smriti_85,Mahālaya,85.18,tirtha,unresolved,,,no
+vishnu_smriti_85,Naḍantikā,85.19,tirtha,unresolved,,,no
+vishnu_smriti_85,Sugandhā,85.20,tirtha,unresolved,,,no
+vishnu_smriti_85,Śākambharī,85.21,tirtha,medium,Sambhar Lake,Rajasthan,yes
+vishnu_smriti_85,Phalgutīrtha,85.22,river,high,Gaya,Bihar,no
+vishnu_smriti_85,Mahāgaṅgā,85.23,river,high,,North India,no
+vishnu_smriti_85,Trihalikāgrāma,85.24,tirtha,unresolved,,,no
+vishnu_smriti_85,Kumāradhārā,85.25,tirtha,unresolved,,,no
+vishnu_smriti_85,Prabhāsa,85.26,tirtha,high,Prabhas Patan (Somnath),Gujarat,no
+vishnu_smriti_85,Sarasvatī,85.27,river,low,,Haryana–Rajasthan region (historical identifications disputed),no
+vishnu_smriti_85,Gaṅgādvāra,85.28,tirtha,high,Haridwar,Uttarakhand,yes
+vishnu_smriti_85,Prayāga,85.29,tirtha,high,Prayagraj,Uttar Pradesh,yes
+vishnu_smriti_85,Gaṅgāsāgarasaṅgama,85.30,tirtha,high,Sagar Island,West Bengal,no
