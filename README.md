@@ -99,16 +99,21 @@ source, in the same record shape. Two adapters produce them:
   python convert.py --merge-only
   ```
 
-- **`sources/goel_list.py`** — extracts the state-by-state temple-site survey
-  from Sita Ram Goel's *Hindu Temples: What Happened to Them* (Vol 1, factual
-  list entries only) into `registries/goel_temples.csv`, and geocodes each
-  *place* against the GeoNames India dump. Precision is town-level (the
-  records are flagged `location=approx town centroid`); entries whose place
-  can't be found go to `registries/goel_temples_unmatched.csv`. Needs the
-  book's OCR text (archive.org) and GeoNames `IN.txt` + admin code files.
+- **`sources/goel_list.py`** — extracts the temple-site lists from Sita Ram
+  Goel's *Hindu Temples: What Happened to Them* (factual list entries only)
+  into `registries/goel_temples.csv`, and geocodes each *place* against the
+  GeoNames India dump. Vol 1 (`--vol1`, the default) is the state-by-state
+  survey — 1,544 entries. `--vol2` parses the epigraphic-evidence chapter's
+  numbered site list (26 sites with temple-destruction inscriptions).
+  Precision is town-level (records are flagged `location=approx town
+  centroid`); geocoding accepts pre-2000 state boundaries (Bodhan under
+  "Andhra Pradesh" matches today's Telangana, etc.). Entries whose place
+  can't be found go to `registries/goel_*_unmatched.csv`. Needs the book's
+  OCR text (archive.org) and GeoNames `IN.txt` + admin code files.
 
   ```bash
   python sources/goel_list.py /path/to/vol1.txt --geonames /path/to/geonames
+  python sources/goel_list.py /path/to/vol2.txt --geonames /path/to/geonames --vol2
   python convert.py --merge-only
   ```
 

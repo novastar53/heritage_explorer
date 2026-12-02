@@ -46,7 +46,33 @@ STATE_ALIASES = {
     "PUNJAB": "Punjab",
     "DIU": "Goa",
     "LAKSHADWEEP": "Lakshadweep",
+    "DELHI": "National Capital Territory of Delhi",
 }
+
+
+def canon_state(s):
+    return STATE_ALIASES.get(s) or STATE_ALIASES.get((s or "").upper()) or (s or "").title()
+
+
+# The book predates the 2000/2014 state splits: an "Andhra Pradesh" entry may
+# be in today's Telangana, "Bihar" may be Jharkhand, etc. Geocoding accepts
+# any state in the same group.
+STATE_GROUPS = [
+    {"Andhra Pradesh", "Telangana"},
+    {"Bihar", "Jharkhand"},
+    {"Madhya Pradesh", "Chhattisgarh"},
+    {"Uttar Pradesh", "Uttarakhand"},
+    {"Punjab", "Haryana", "Himachal Pradesh", "Chandigarh"},
+    {"Assam", "Meghalaya", "Mizoram", "Nagaland", "Tripura", "Arunachal Pradesh"},
+    {"Jammu and Kashmir", "Ladakh"},
+]
+
+
+def state_group(state):
+    for g in STATE_GROUPS:
+        if state in g:
+            return g
+    return {state}
 
 # OCR'd diacritics come out mangled (ã for ā, î for ī…); fold to ASCII.
 def fold(s):
@@ -121,9 +147,113 @@ def make_record(desc, place, district, state):
         "monument": fold(monument),
         "place": fold(place),
         "district": fold(district),
-        "state": STATE_ALIASES.get(state, state.title()),
+        "state": canon_state(state),
         "fate": fate,
     }
+
+
+# ---------- Vol 2: epigraphic-evidence site list ----------
+# Chapter 6 is a numbered site-by-site survey (1. Delhi … 21. Cumbum), each
+# entry locating itself in its opening prose ("…in the Mehsana District of
+# Gujarat"). Earlier in the chapter is a shorter numbered list of individual
+# inscriptions ("…discovered in the Jami Masjid at Srikakulam in Andhra
+# Pradesh"). Facts only: place, district, state, monument name.
+
+V2_EPIGRAPH_START = "THE EPIGRAPHIC EVIDENCE"
+V2_EPIGRAPH_END = "THE LITERARY EVIDENCE"
+V2_SITE_RE = re.compile(r"^(\d{1,2})\.\s+([A-Z][A-Za-z'’ -]{2,30})\s*$")
+V2_INSC_RE = re.compile(r"^(\d)\.\s+(?:An?|Another)\s+(?:\w+\s+)?inscription\b")
+V2_DIST_STATE_RE = re.compile(r"([A-Z][A-Za-z]+)\s+District\s+of\s+((?:[A-Z][A-Za-z]+\s*){1,3})")
+V2_IN_STATE_RE = re.compile(r"\bin\s+([A-Z][A-Za-z]+(?:\s+[A-Z][A-Za-z]+)?)\s*[.,]")
+V2_MONUMENT_RE = re.compile(r"([A-Z][A-Za-z'’()-]*(?:\s+[A-Za-z'’()-]+){0,3}\s+"
+                            r"(?:Masjid|Dargah|Idgah|Mazar|mosque))\b")
+V2_MONUMENT_STRIP = re.compile(
+    r"^(?:(?:A|An|The|Its|Their|This|It|There|town|has|is|big|old|small|famous|well-known|only)\s+)+", re.I)
+V2_STATES = {"Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Gujarat", "Haryana",
+             "Himachal Pradesh", "Jammu and Kashmir", "Karnataka", "Kerala",
+             "Madhya Pradesh", "Maharashtra", "Manipur", "Meghalaya", "Odisha", "Orissa",
+             "Punjab", "Rajasthan", "Sikkim", "Tamil Nadu", "Tripura", "Uttar Pradesh",
+             "Uttarakhand", "West Bengal", "Delhi", "Goa", "NCT"}
+
+
+def valid_state(s):
+    """Longest leading run of words that names a state ('Haryana States That…'
+    -> 'Haryana'); OCR often glues the next sentence on without a period."""
+    words = (s or "").split()
+    for k in (3, 2, 1):
+        cand = " ".join(words[:k])
+        if cand in V2_STATES:
+            return cand
+    return ""
+
+
+def clean_monument(s):
+    s = V2_MONUMENT_STRIP.sub("", (s or "").strip())
+    if re.fullmatch(r"(?i)(jami\s+)?(masjid|mosque|dargah|idgah|mazar)", s):
+        return ""
+    return s
+
+
+def parse_book_vol2(path):
+    lines = [ln.strip() for ln in open(path, encoding="utf-8", errors="replace")]
+    try:
+        start = next(i for i, ln in enumerate(lines) if ln == V2_EPIGRAPH_START)
+        end = next(i for i, ln in enumerate(lines) if ln == V2_EPIGRAPH_END and i > start)
+    except StopIteration:
+        sys.exit("could not locate the epigraphic chapter")
+    chapter = lines[start:end]
+
+    records = []
+
+    def loc_from(text):
+        m = V2_DIST_STATE_RE.search(text)
+        if m:
+            st = valid_state(m.group(2))
+            if st:
+                return m.group(1), st
+        m = V2_IN_STATE_RE.search(text)
+        if m:
+            st = valid_state(m.group(1))
+            if st:
+                return "", st
+        return "", ""
+
+    # 1) the short numbered inscription list
+    for i, ln in enumerate(chapter):
+        if V2_INSC_RE.match(ln):
+            blob = " ".join(chapter[i:i + 4])
+            place_m = re.search(r"\bat\s+(?:the\s+[\w' -]+?\s+)?(?:Jami\s+Masjid\s+(?:at|in)\s+)?"
+                                r"([A-Z][A-Za-z' -]{2,25}?)\s+in\b", blob)
+            district, state = loc_from(blob)
+            monument_m = V2_MONUMENT_RE.search(blob)
+            if place_m:
+                records.append({
+                    "monument": fold(clean_monument(monument_m.group(1))) if monument_m else "Inscription",
+                    "place": fold(place_m.group(1).strip()),
+                    "district": fold(district),
+                    "state": canon_state(state) if state else "",
+                    "fate": "Epigraphic evidence",
+                })
+
+    # 2) the 21 numbered sites
+    n = None
+    for i, ln in enumerate(chapter):
+        m = V2_SITE_RE.match(ln)
+        if not (m and (n is None and int(m.group(1)) == 1 or n is not None and int(m.group(1)) == n + 1)):
+            continue
+        n = int(m.group(1))
+        place = m.group(2).strip()
+        blob = " ".join(x for x in chapter[i + 1:i + 12] if x)
+        district, state = loc_from(blob)
+        monument_m = V2_MONUMENT_RE.search(blob)
+        records.append({
+            "monument": fold(clean_monument(monument_m.group(1))) if monument_m else "Inscription site",
+            "place": fold(place),
+            "district": fold(district),
+            "state": canon_state(state) if state else "",
+            "fate": "Epigraphic evidence",
+        })
+    return records
 
 
 def load_geonames(gdir):
@@ -166,16 +296,31 @@ def norm(s):
 def main():
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("book_text", help="path to the Vol 1 djvu text")
+    ap.add_argument("book_text", help="path to the volume's djvu text")
     ap.add_argument("--geonames", required=True, help="dir with IN.txt, admin1CodesASCII.txt, admin2Codes.txt")
-    ap.add_argument("--category", default="temple sites (sita ram goel)")
+    ap.add_argument("--vol2", action="store_true",
+                    help="parse Vol 2's epigraphic-evidence site list instead of the Vol 1 survey")
+    ap.add_argument("--category", default=None)
     args = ap.parse_args()
 
-    records = parse_book(args.book_text)
+    if args.vol2:
+        records = parse_book_vol2(args.book_text)
+        category = args.category or "temple sites (goel vol 2)"
+        reg_name, un_name = "goel_vol2_sites.csv", "goel_vol2_sites_unmatched.csv"
+        source_url = "https://archive.org/details/hindu_temples_what_happened_to_them__-__vol2__sitaram_goel"
+        source_label = "Goel, Hindu Temples Vol 2"
+        id_prefix = "goel2"
+    else:
+        records = parse_book(args.book_text)
+        category = args.category or "temple sites (sita ram goel)"
+        reg_name, un_name = "goel_temples.csv", "goel_temples_unmatched.csv"
+        source_url = "https://archive.org/details/hindu-temples-what-happened-to-them-vol-1"
+        source_label = "Goel, Hindu Temples Vol 1"
+        id_prefix = "goel"
     print(f"parsed {len(records)} entries from the book")
 
     os.makedirs(REGISTRY_DIR, exist_ok=True)
-    reg_file = os.path.join(REGISTRY_DIR, "goel_temples.csv")
+    reg_file = os.path.join(REGISTRY_DIR, reg_name)
     with open(reg_file, "w", encoding="utf-8", newline="") as f:
         w = csv.DictWriter(f, fieldnames=["monument", "place", "district", "state", "fate"])
         w.writeheader()
@@ -183,12 +328,6 @@ def main():
     print(f"registry -> {reg_file}")
 
     admin1, admin2, gplaces = load_geonames(args.geonames)
-    # state name -> admin1 code (book states are title-cased GeoNames-ish names)
-    state_code = {}
-    for s in {r["state"] for r in records}:
-        code = admin1.get(s.lower()) or admin1.get(s.lower().replace("and", "&"))
-        if code:
-            state_code[s] = code
     # name -> places, for candidate lookup
     by_name = defaultdict(list)
     for gp in gplaces:
@@ -198,10 +337,16 @@ def main():
     matched, unmatched = [], []
     for r in records:
         pname = norm(r["place"])
-        scode = state_code.get(r["state"])
-        cands = [g for g in by_name.get(pname, []) if g["admin1"] == scode] if scode else []
-        if not cands:
-            cands = [g for g in by_name.get(pname, []) if g["admin1"] == scode] if scode else []
+        gnames = state_group(r["state"]) | {r["state"]}
+        scodes = {admin1[s.lower()] for s in gnames if s.lower() in admin1}
+        if scodes:
+            cands = [g for g in by_name.get(pname, []) if g["admin1"] in scodes]
+        else:
+            # no state in the text: accept only a dominant India-wide match
+            # (Delhi, Mathura…) — top candidate must dwarf the runner-up
+            allc = sorted(by_name.get(pname, []), key=lambda g: -g["pop"])
+            cands = [allc[0]] if allc and allc[0]["pop"] >= 50000 and \
+                (len(allc) == 1 or allc[0]["pop"] >= 10 * max(allc[1]["pop"], 1)) else []
         if cands:
             # prefer same district, then population
             dnorm = norm(r["district"])
@@ -214,9 +359,9 @@ def main():
                 "lat": best["lat"],
                 "lng": best["lng"],
                 "url": f"https://www.google.com/maps?q={best['lat']},{best['lng']}",
-                "ext_id": f"goel:{norm(r['state'])}/{norm(r['district'])}/{norm(r['place'])}/{len(matched)}",
-                "source_url": "https://archive.org/details/hindu-temples-what-happened-to-them-vol-1",
-                "source_label": "Goel, Hindu Temples Vol 1",
+                "ext_id": f"{id_prefix}:{norm(r['state'])}/{norm(r['district'])}/{norm(r['place'])}/{len(matched)}",
+                "source_url": source_url,
+                "source_label": source_label,
                 "note": ", ".join(x for x in (r["district"] + " district" if r["district"] else "",
                                               r["state"], r["fate"]) if x),
                 "tags": "location=approx town centroid",
@@ -226,14 +371,16 @@ def main():
             unmatched.append(r)
 
     os.makedirs(EXTERNAL_DIR, exist_ok=True)
-    out = os.path.join(EXTERNAL_DIR, f"{args.category}.json")
+    out = os.path.join(EXTERNAL_DIR, f"{category}.json")
     atomic_write_json(out, matched, compact=True)
-    un_file = os.path.join(REGISTRY_DIR, "goel_temples_unmatched.csv")
+    un_file = os.path.join(REGISTRY_DIR, un_name)
     if unmatched:
         with open(un_file, "w", encoding="utf-8", newline="") as f:
             w = csv.DictWriter(f, fieldnames=["monument", "place", "district", "state", "fate"])
             w.writeheader()
             w.writerows(unmatched)
+    elif os.path.exists(un_file):
+        os.remove(un_file)
     print(f"✅ geocoded {len(matched)}/{len(records)} "
           f"({100 * len(matched) / max(len(records), 1):.1f}%) -> {out}")
     print(f"   unmatched: {len(unmatched)} -> {un_file}")
