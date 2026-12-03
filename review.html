@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Site Review | Heritage Explorer</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f6f4ef;
+    --surface: #fffdf8;
+    --text: #2a2622;
+    --muted: #625a50;
+    --border: #d8d0c2;
+    --accent: #3d583e;
+    --ink-on-accent: #fffdf8;
+    --warning: #765211;
+    font-family: system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #191715;
+      --surface: #24211c;
+      --text: #eee7db;
+      --muted: #c0b5a7;
+      --border: #50483c;
+      --accent: #bdd7ac;
+      --ink-on-accent: #1a2819;
+      --warning: #f1cd80;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); }
+  header, main { width: min(70rem, calc(100% - 2rem)); margin: auto; }
+  header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; padding: 1.75rem 0 1.25rem; gap: .75rem; }
+  h1, h2, p { margin: 0; }
+  h1 { font-size: clamp(1.9rem, 5vw, 2.7rem); letter-spacing: -.04em; }
+  a { color: var(--accent); text-underline-offset: .17em; }
+  .toolbar, article { background: var(--surface); border: 1px solid var(--border); border-radius: .7rem; padding: 1rem; }
+  .toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: .8rem; }
+  label { display: grid; gap: .32rem; font-size: .9rem; font-weight: 600; }
+  input, select, button { font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--border); border-radius: .4rem; padding: .55rem .7rem; min-height: 2.55rem; }
+  select { max-width: 100%; }
+  label { max-width: 100%; }
+  button { cursor: pointer; font-weight: 600; }
+  button:hover:not(:disabled) { border-color: var(--accent); }
+  button:disabled { opacity: .65; cursor: default; }
+  .primary { background: var(--accent); color: var(--ink-on-accent); border-color: var(--accent); }
+  #status { padding: 1rem 0 .35rem; color: var(--muted); }
+  #error { color: var(--warning); margin: .5rem 0; }
+  #summary { margin: 1rem 0 .65rem; font-weight: 650; }
+  .possible { display: flex; align-items: center; gap: .5rem; margin: .65rem 0; }
+  .possible[hidden] { display: none; }
+  .possible input { min-height: auto; width: 1rem; height: 1rem; margin: 0; }
+  #items { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 23rem), 1fr)); gap: .85rem; }
+  article { display: grid; gap: .55rem; align-content: start; }
+  article h2 { font-size: 1.16rem; overflow-wrap: anywhere; }
+  .meta, .note { color: var(--muted); font-size: .9rem; }
+  .notice { color: var(--warning); }
+  .links, .actions, nav { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+  .links { gap: .9rem; }
+  .suggestions { display: grid; gap: .75rem; border: 1px solid var(--border); border-radius: .45rem; padding: .55rem .65rem .75rem; min-width: 0; }
+  .suggestions legend { color: var(--muted); font-size: .9rem; padding: 0 .25rem; }
+  .suggestion { display: grid; grid-template-columns: 1rem 1fr; gap: .18rem .55rem; align-items: start; cursor: pointer; }
+  .suggestion input { min-height: auto; width: 1rem; height: 1rem; margin: .16rem 0 0; accent-color: var(--accent); }
+  .suggestion .note { grid-column: 2; font-weight: 400; }
+  .other-lists { border-top: 1px solid var(--border); padding-top: .6rem; }
+  .other-lists summary { cursor: pointer; font-size: .9rem; font-weight: 650; }
+  .other-list-options { display: grid; gap: .55rem; max-height: 12rem; overflow: auto; margin-top: .65rem; }
+  .actions { margin-top: .35rem; }
+  nav { margin: 1rem 0 2rem; }
+  nav[hidden] { display: none; }
+</style>
+<script src="review.js" defer></script>
+</head>
+<body>
+<header>
+  <h1>Discover and review sites</h1>
+  <a href="explorer.html">Open Explorer</a>
+</header>
+<main>
+  <div class="toolbar">
+    <label>List <select id="category"><option value="">All lists</option></select></label>
+    <label>Search area (optional) <input id="region" maxlength="100" placeholder="e.g. Rajasthan"></label>
+    <button type="button" id="scan">Scan saved sources</button>
+    <button type="button" id="search" class="primary">Search Wikipedia</button>
+  </div>
+  <p id="status" role="status">Connecting to the local review server…</p>
+  <p id="error" role="alert"></p>
+  <p id="summary"></p>
+  <label class="possible" hidden id="possible-filter"><input type="checkbox" id="possible">
+    <span id="possible-label">Show possible matches</span>
+  </label>
+  <section id="items" aria-label="Sites awaiting review"></section>
+  <nav id="pages" aria-label="Candidate pages" hidden>
+    <button type="button" id="prev">Previous</button>
+    <span id="page"></span>
+    <button type="button" id="next">Next</button>
+  </nav>
+</main>
+</body>
+</html>

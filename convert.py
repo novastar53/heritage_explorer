@@ -21,14 +21,13 @@ import re
 import json
 import random
 import asyncio
-from tqdm.asyncio import tqdm
-from playwright.async_api import async_playwright
 
 MAX_CONCURRENT = 8   # be polite; Google Maps will throttle aggressive scraping
 MAX_RETRIES = 3
 CACHE_FILE = "places_cache.json"
 PROCESSED_DIR = "processed"
 EXTERNAL_DIR = "external"
+REVIEWED_FILE = "reviewed_sites.json"
 FAILED_FILE = os.path.join(PROCESSED_DIR, "failed.csv")
 
 PLACE_ID_RE = re.compile(r'1s(0x[0-9a-fA-F]+:0x[0-9a-fA-F]+)')
@@ -105,6 +104,13 @@ def canonical_category(list_name):
     return CATEGORY_ALIASES.get(base, base)
 
 
+def curated_categories(directory="google_lists"):
+    return sorted({
+        canonical_category(os.path.splitext(os.path.basename(path))[0])
+        for path in glob.glob(os.path.join(directory, "*.csv"))
+    })
+
+
 def load_json(path, default):
     if os.path.exists(path):
         with open(path, 'r', encoding='utf-8') as f:
@@ -113,7 +119,7 @@ def load_json(path, default):
 
 
 def atomic_write_json(path, data, compact=False):
-    tmp = path + ".tmp"
+    tmp = os.fspath(path) + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         if compact:
             json.dump(data, f, ensure_ascii=False, separators=(',', ':'))
@@ -217,6 +223,9 @@ def write_failed(rows):
 
 
 async def scrape_all(cache):
+    from playwright.async_api import async_playwright
+    from tqdm.asyncio import tqdm
+
     os.makedirs(PROCESSED_DIR, exist_ok=True)
     failed = []
 
@@ -326,13 +335,15 @@ def iter_source_records():
     external sources (external/, written by sources/*.py adapters)."""
     for d in (PROCESSED_DIR, EXTERNAL_DIR):
         for path in sorted(glob.glob(os.path.join(d, "*.json"))):
-            if os.path.basename(path) in ("all.json", "eras.json"):
+            if os.path.basename(path) in ("all.json", "eras.json", "lists.json"):
                 continue
             category = canonical_category(os.path.splitext(os.path.basename(path))[0])
             with open(path, 'r', encoding='utf-8') as f:
                 data = json.load(f)
             for rec in data:
                 yield category, rec
+    for approved in load_json(REVIEWED_FILE, {}).values():
+        yield approved["category"], approved["record"]
 
 
 MATCH_CELL = 0.002      # ~220 m grid cells for name+proximity matching
@@ -347,7 +358,7 @@ def merge_processed():
     Wikidata or imported lists) are additionally matched against existing
     records by same normalized name within 200 m, so an ASI/Wikidata entry
     for a fort you already have from Google becomes one record with both
-    categories. Also writes processed/eras.json and duplicates.csv.
+    categories. Also writes the generated era and list catalogs and duplicates.csv.
     """
     buffered = []
     for category, rec in iter_source_records():
@@ -401,7 +412,7 @@ def merge_processed():
     # Records with a Google place ID first, so external records match onto them.
     for category, rec, pid in sorted(buffered, key=lambda t: t[2] is None):
         lat, lng = rec.get('lat'), rec.get('lng')
-        key = pid or rec.get('ext_id') or (f"{lat:.4f},{lng:.4f}" if lat and lng else None)
+        key = pid or rec.get('ext_id') or (f"{lat:.4f},{lng:.4f}" if lat is not None and lng is not None else None)
         if key is None:
             continue
         if key in merged:
@@ -455,6 +466,7 @@ def merge_processed():
     atomic_write_json(os.path.join(PROCESSED_DIR, "eras.json"), eras_out)
     print(f"✅ Wrote {len(eras_out)} eras to {os.path.join(PROCESSED_DIR, 'eras.json')}")
 
+    atomic_write_json(os.path.join(PROCESSED_DIR, "lists.json"), curated_categories())
     audit_duplicates(merged, drift_rows)
 
 

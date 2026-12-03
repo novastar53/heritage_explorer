@@ -77,6 +77,8 @@
   .photo-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 8px; }
   .photo-grid img { width: 100%; height: 120px; object-fit: cover; border-radius: 6px; display: block; }
   .photo-credit { font-size: 11px; color: #999; margin-top: 10px; }
+  .google-photo { margin: 0; min-width: 0; }
+  .google-photo .photo-credit { margin-top: 3px; overflow-wrap: anywhere; }
   .map-embed { width: 100%; height: 230px; border: 0; border-radius: 8px; margin-top: 6px; display: block; }
   .popup-name { font-weight: 600; font-size: 14px; margin-bottom: 4px; }
   .popup-note { color: #666; margin: 4px 0; }
@@ -118,6 +120,7 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js" integrity="sha384-mFKkGiGvT5vo1fEyGCD3hshDdKmW3wzXW/x+fWriYJArD0R3gawT6lMvLboM22c0" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" integrity="sha384-eXVCORTRlv4FUUgS/xmOyr66XBVraen8ATNLMESp92FKXLAMiKkerixTiBvXriZr" crossorigin="anonymous"></script>
+<script src="site-media.js"></script>
 <script>
 'use strict';
 
@@ -147,13 +150,7 @@ function safeUrl(u) {
   u = String(u == null ? '' : u).trim();
   return /^https?:\/\//i.test(u) ? u : null;
 }
-function distKm(lat1, lng1, lat2, lng2) {
-  const R = 6371, toRad = d => d * Math.PI / 180;
-  const a = Math.sin(toRad(lat2 - lat1) / 2) ** 2 +
-            Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(toRad(lng2 - lng1) / 2) ** 2;
-  return 2 * R * Math.asin(Math.sqrt(a));
-}
-// Golden-angle hue stepping gives well-separated, stable colors.
+const { cleanName, distKm, loadSiteMedia } = SiteMedia;
 function catColor(i) { return `hsl(${Math.round((i * 137.508) % 360)}, 62%, 42%)`; }
 
 const HEAT_GRADIENT = {0.2:'#0b3d91', 0.4:'#0b7b7b', 0.6:'#336600', 0.8:'#b8860b', 1.0:'#7b0000'};
@@ -408,169 +405,6 @@ $('darkBtn').addEventListener('click', () => {
 });
 
 // ---------- Details panel (Wikipedia + Wikimedia Commons, no API key) ----------
-// Google list titles often mix scripts and suffixes — reduce to a searchable name.
-function cleanName(name) {
-  let s = String(name || '').split(/[,|–—]/)[0];
-  s = s.replace(/[^A-Za-z0-9\s'&().-]/g, ' ').replace(/\s+/g, ' ').trim();
-  if (s.length < 3) s = String(name || '').replace(/[^A-Za-z0-9\s'&().-]/g, ' ').trim();
-  return s.slice(0, 80);
-}
-
-// Words that carry no location-specific signal — matching only these means "no match".
-const GENERIC_WORDS = new Set(('temple temples fort forts mandir masjid mosque mosques palace palaces ' +
-  'site sites ancient old ruin ruins cave caves kila qila garh church tomb tombs dargah gurudwara ' +
-  'monument monastery stupa vav baoli bawri stepwell kund lake bridge bridges arch arches gate ghat ' +
-  'tank tower minar chhatri samadhi shrine rock hill statue memorial museum park garden house building ' +
-  'shiva shiv mahadev vishnu laxmi lakshmi narayan narayana hanuman ganesh ganesha ram rama krishna ' +
-  'devi mata parvati durga khandoba mallanna mallikarjuna venkateswara balaji tirupati jagannath ' +
-  'vithoba panduranga ayyappa mahalakshmi padmavati dattatreya guruvayur yallamma yellamma mailar ' +
-  'mailara virabhadra bhadrakali mariamman angalamman ' +
-  'swami baba sant shi sri shri sree ji thakur maharaj rani raja king queen ' +
-  'kingdom north south east west new the and for near').split(' '));
-
-// A text-search match this far from the place (km) is considered a different
-// place that happens to share a name — reject it. Correct matches are almost
-// always within a few km; 25 km leaves generous slack for coordinate drift.
-const MAX_MATCH_KM = 25;
-
-// Titles like "Kapal Kundala (1939 film)" or "X (novel)" are works of art,
-// not places — never match them, even when the name overlaps.
-const NON_PLACE_TITLE = /\((?:19|20)\d\d film\)|\b(?:film|movie|novel|novella|book|song|album|tv series|television series|opera|play|comic|manga)\b/i;
-
-function nameTokens(q) {
-  return q.toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length > 2);
-}
-function matchScore(title, tokens) {
-  // full-word matching: "kund" must NOT match inside "kundala"
-  const words = new Set(title.toLowerCase().split(/[^a-z0-9]+/));
-  let d = 0, g = 0;
-  tokens.forEach(w => { if (words.has(w)) (GENERIC_WORDS.has(w) ? g++ : d++); });
-  return { d, g };
-}
-// A nearby/shared-distinctive-word match is trustworthy; a text match needs more agreement.
-const okNearby = s => s.d >= 1 || (s.d === 0 && s.g >= 2);
-const okText = s => s.d >= 2 || (s.d >= 1 && s.g >= 1);
-
-async function wikiSummary(q, lat, lng) {
-  const tokens = nameTokens(q);
-  const rank = s => s.d * 2 + s.g;
-
-  async function summary(title) {
-    const sum = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`)
-      .then(r => r.ok ? r.json() : null);
-    if (!sum || sum.type === 'disambiguation' || (!sum.extract && !sum.thumbnail)) return null;
-    return sum;
-  }
-
-  // 1) Articles NEAR the place — proximity disambiguates generic names like "Shiv Mandir".
-  try {
-    const geo = await fetch(`https://en.wikipedia.org/w/api.php?action=query&list=geosearch`
-      + `&gscoord=${lat}|${lng}&gsradius=10000&gslimit=10&format=json&origin=*`)
-      .then(r => r.ok ? r.json() : Promise.reject(r.status));
-    const cands = (geo.query && geo.query.geosearch || [])
-      .map(g => ({ title: g.title, distm: g.dist, s: matchScore(g.title, tokens) }))
-      .filter(c => okNearby(c.s) && !NON_PLACE_TITLE.test(c.title))
-      .sort((a, b) => rank(b.s) - rank(a.s) || a.distm - b.distm);
-    for (const c of cands) { const sum = await summary(c.title); if (sum) return sum; }
-  } catch (e) { /* fall through to text search */ }
-
-  // 2) Full-text fallback, with a stricter bar so obscure names match nothing rather than the wrong thing.
-  const searchTitles = async qs => {
-    const out = [];
-    for (const query of qs) {
-      try {
-        const s = await fetch(`https://en.wikipedia.org/w/api.php?action=query&list=search`
-          + `&srsearch=${encodeURIComponent(query)}&srlimit=10&format=json&origin=*`)
-          .then(r => r.ok ? r.json() : Promise.reject(r.status));
-        (s.query && s.query.search || []).forEach(h => out.push(h.title));
-      } catch (e) { /* try next query */ }
-    }
-    return [...new Set(out)];
-  };
-
-  const dist = tokens.filter(w => !GENERIC_WORDS.has(w));
-  const intitle = [];
-  if (dist.length) {
-    intitle.push(dist.map(w => 'intitle:' + w).join(' '));
-    if (dist.length > 1) intitle.push('intitle:' + dist[0]);
-  }
-  const textCands = (await searchTitles([q, ...intitle]))
-    .map(title => ({ title, s: matchScore(title, tokens) }))
-    .filter(c => okText(c.s) && !NON_PLACE_TITLE.test(c.title))
-    .sort((a, b) => rank(b.s) - rank(a.s));
-
-  // Verify by geography: the matched article must actually be near the place
-  // (a Karachi temple must not match a Maharashtra one). Articles without
-  // coordinates are accepted only on a very strong name match.
-  const coords = await fetchCoords(textCands.map(c => c.title)).catch(() => ({}));
-  const verified = textCands.filter(c => {
-    const co = coords[c.title];
-    if (co) return distKm(co.lat, co.lon, lat, lng) <= MAX_MATCH_KM;
-    return okText(c.s); // no coordinates to check: trust the strict name bar
-  });
-  for (const c of verified) { const sum = await summary(c.title); if (sum) return sum; }
-
-  return null;
-}
-
-// Coordinates of Wikipedia articles, keyed by (normalized) title.
-async function fetchCoords(titles) {
-  if (!titles.length) return {};
-  const d = await fetch(`https://en.wikipedia.org/w/api.php?action=query&prop=coordinates&colimit=max`
-    + `&titles=${titles.map(encodeURIComponent).join('|')}&format=json&origin=*`)
-    .then(r => r.ok ? r.json() : Promise.reject(r.status));
-  const out = {};
-  Object.values(d.query && d.query.pages || {}).forEach(pg => {
-    if (pg.coordinates && pg.coordinates[0]) out[pg.title] = pg.coordinates[0];
-  });
-  return out;
-}
-
-// Photos embedded in the Wikipedia article itself (served from upload.wikimedia.org,
-// which is reliably reachable; avoids direct commons.wikimedia.org API calls).
-async function articleImages(title) {
-  const d = await fetch(`https://en.wikipedia.org/w/api.php?action=query&prop=images`
-    + `&titles=${encodeURIComponent(title)}&imlimit=max&format=json&origin=*`)
-    .then(r => r.ok ? r.json() : Promise.reject(r.status));
-  const files = Object.values(d.query && d.query.pages || {})
-    .flatMap(pg => pg.images || []).map(im => im.title)
-    .filter(t => /\.(jpe?g|png)$/i.test(t) && !/logo|icon|symbol|seal|flag/i.test(t));
-  if (!files.length) return [];
-  const d2 = await fetch(`https://en.wikipedia.org/w/api.php?action=query`
-    + `&titles=${files.slice(0, 12).map(encodeURIComponent).join('|')}`
-    + `&prop=imageinfo&iiprop=url&iiurlwidth=500&format=json&origin=*`)
-    .then(r => r.ok ? r.json() : Promise.reject(r.status));
-  return Object.values(d2.query && d2.query.pages || {})
-    .map(pg => pg.imageinfo && pg.imageinfo[0]).filter(Boolean)
-    .map(ii => ({ thumb: ii.thumburl || ii.url, full: ii.url, page: ii.descriptionurl }));
-}
-
-// Bonus: search Wikimedia Commons directly for more photos.
-async function commonsPhotos(q) {
-  const d = await fetch(`https://commons.wikimedia.org/w/api.php?action=query&generator=search`
-    + `&gsrnamespace=6&gsrsearch=${encodeURIComponent(q)}&gsrlimit=12`
-    + `&prop=imageinfo&iiprop=url&iiurlwidth=500&format=json&origin=*`)
-    .then(r => r.ok ? r.json() : Promise.reject(r.status));
-  return Object.values(d.query && d.query.pages || {})
-    .map(pg => pg.imageinfo && pg.imageinfo[0]).filter(Boolean)
-    .map(ii => ({ thumb: ii.thumburl || ii.url, full: ii.url, page: ii.descriptionurl }));
-}
-
-// Cache per session + localStorage so repeat clicks are instant.
-const detailsCache = new Map();
-function cacheGet(k) {
-  if (detailsCache.has(k)) return detailsCache.get(k);
-  try {
-    const v = localStorage.getItem('he_det7_' + k);
-    if (v) { const p = JSON.parse(v); detailsCache.set(k, p); return p; }
-  } catch (e) { /* storage unavailable */ }
-  return null;
-}
-function cacheSet(k, v) {
-  detailsCache.set(k, v);
-  try { localStorage.setItem('he_det7_' + k, JSON.stringify(v)); } catch (e) { /* ignore */ }
-}
-
 function renderDetails(p, info) {
   const chips = p.categories.map(c =>
     `<span class="chip" style="background:${catColors.get(c) || '#888'}">${escapeHtml(c)}</span>`).join('');
@@ -595,8 +429,9 @@ function renderDetails(p, info) {
   if (g.length) {
     html += `<div class="legend-title" style="margin-top:14px">Photos</div><div class="photo-grid">`
       + g.map(ph =>
-          `<a href="api/photo?ref=${encodeURIComponent(ph.ref)}&w=1600" target="_blank" rel="noopener">`
-          + `<img loading="lazy" src="api/photo?ref=${encodeURIComponent(ph.ref)}&w=500" alt=""></a>`).join('')
+          `<figure class="google-photo"><a href="api/photo?ref=${encodeURIComponent(ph.ref)}&w=1600" target="_blank" rel="noopener">`
+          + `<img loading="lazy" src="api/photo?ref=${encodeURIComponent(ph.ref)}&w=500" alt=""></a>`
+          + '<figcaption class="photo-credit"></figcaption></figure>').join('')
       + `</div>`;
   } else if (info.photos.length) {
     const wiki_photos = info.photos
@@ -619,36 +454,15 @@ function renderDetails(p, info) {
     + ` src="https://www.google.com/maps?q=${p.lat},${p.lng}&z=18&hl=en&output=embed"></iframe>`
     + `<div class="photo-credit">Interactive Google Map — use the Layers button for Satellite view.</div>`;
   $('detailsBody').innerHTML = html;
-  // Google's attributions arrive as HTML (they contain credit links, which the
-  // Places API terms require displaying). Rebuild them client-side, keeping
-  // only text and safe <a> tags, so nothing else can be injected.
-  if (g.length && info.gattr && info.gattr.length) {
-    const credit = document.createElement('div');
-    credit.className = 'photo-credit';
-    credit.append('Photos from Google: ');
-    const parsed = new DOMParser().parseFromString(info.gattr.join(' '), 'text/html');
-    [...parsed.body.childNodes].forEach(node => {
-      if (node.nodeType === Node.TEXT_NODE) {
-        credit.appendChild(document.createTextNode(node.textContent));
-      } else if (node.nodeName === 'A') {
-        const href = node.getAttribute('href') || '';
-        if (/^https?:\/\//i.test(href)) {
-          const a = document.createElement('a');
-          a.href = href;
-          a.textContent = node.textContent;
-          a.target = '_blank';
-          a.rel = 'noopener';
-          credit.appendChild(a);
-        } else {
-          credit.appendChild(document.createTextNode(node.textContent));
-        }
-      }
-    });
-    $('detailsBody').appendChild(credit);
-  }
+  $('detailsBody').querySelectorAll('.google-photo .photo-credit').forEach((credit, index) => {
+    credit.append(SiteMedia.googlePhotoCredit(g[index].authors));
+  });
 }
 
+let detailRequest = 0;
+
 async function openDetails(p) {
+  const request = ++detailRequest;
   $('detailsPanel').classList.add('open');
   const chips = p.categories.map(c =>
     `<span class="chip" style="background:${catColors.get(c) || '#888'}">${escapeHtml(c)}</span>`).join('');
@@ -656,43 +470,8 @@ async function openDetails(p) {
     `<div class="popup-name" style="font-size:16px;padding-right:20px">${escapeHtml(p.name)}</div>${chips}`
     + `<p style="color:#999">Loading details and photos…</p>`;
 
-  const q = cleanName(p.name);
-  let info = cacheGet(q);
-  if (!info) {
-    // Google Maps photos via the local proxy (needs api_key.txt + Places API;
-    // silent no-key fallback below). New data carries the place ID directly;
-    // older data only has it embedded in the saved URL.
-    let gphotos = [], gattr = [];
-    const pid = p.pid || (p.url && (p.url.match(/1s(0x[0-9a-fA-F]+:0x[0-9a-fA-F]+)/) || [])[1]);
-    if (pid) {
-      try {
-        const r = await fetch(`api/place-photos?pid=${encodeURIComponent(pid)}`)
-          .then(r => r.ok ? r.json() : null);
-        if (r && r.photos) { gphotos = r.photos.slice(0, 10); gattr = r.attributions || []; }
-      } catch (e) { /* proxy unavailable — fall back to wiki/commons */ }
-    }
-    const wiki = await wikiSummary(q, p.lat, p.lng).catch(() => null);
-    // Wikipedia/Commons photos only as a fallback when Google has none. A Commons
-    // search on a generic name ("Shiv Mandir") would return photos of a *different*
-    // place, so only fall back to the raw name when it has 2+ distinctive words.
-    let photos = [];
-    if (!gphotos.length) {
-      const distinct = nameTokens(q).filter(w => !GENERIC_WORDS.has(w));
-      const commonsQ = wiki ? wiki.title : (distinct.length >= 2 ? q : null);
-      const [article, extra] = await Promise.all([
-        wiki ? articleImages(wiki.title).catch(() => []) : [],
-        commonsQ ? commonsPhotos(commonsQ).catch(() => []) : [],
-      ]);
-      const seen = new Set();
-      for (const ph of [...article, ...extra]) {
-        if (!seen.has(ph.full)) { seen.add(ph.full); photos.push(ph); }
-      }
-      photos = photos.slice(0, 12);
-    }
-    info = { wiki, photos, gphotos, gattr };
-    cacheSet(q, info);
-  }
-  renderDetails(p, info);
+  const info = await loadSiteMedia(p);
+  if (request === detailRequest) renderDetails(p, info);
 }
 
 $('detailsClose').addEventListener('click', () => $('detailsPanel').classList.remove('open'));
@@ -723,7 +502,7 @@ Promise.all([
   fetch('processed/eras.json').then(r => r.ok ? r.json() : []).catch(() => []),
 ])
   .then(([data, eras]) => {
-    allPlaces = data.filter(p => p.lat && p.lng);
+    allPlaces = data.filter(p => Number.isFinite(p.lat) && Number.isFinite(p.lng));
     catNames = [...new Set(allPlaces.flatMap(p => p.categories))].sort((a, b) => a.localeCompare(b));
     catNames.forEach((c, i) => catColors.set(c, catColor(i)));
 

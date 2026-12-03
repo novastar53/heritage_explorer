@@ -88,7 +88,8 @@ def to_record(el, label):
     name = tags.get("name:en") or tags.get("name") or f"Unnamed {label.lower()}"
     note = tags.get("addr:state") or tags.get("is_in:state") or tags.get("addr:district") or ""
     extra = {k: v for k, v in tags.items() if k in
-             ("historic", "denomination", "heritage", "archaeological_site", "man_made", "start_date")}
+             ("historic", "denomination", "heritage", "archaeological_site", "man_made",
+              "start_date", "place", "boundary")}
     return {
         "name": name,
         "lat": lat,

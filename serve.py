@@ -1,63 +1,130 @@
-"""Serve the heritage explorer locally, with a small proxy for Google Places photos.
+"""Serve the heritage explorer locally, with an optional Google Places photo proxy.
 
-Why a proxy: the Places API has no CORS support, so the browser can't call it
-directly. serve.py calls it server-side and never exposes the API key to the
-browser. If no key is configured, the explorer silently falls back to
-Wikipedia/Wikimedia Commons photos.
+The server holds the API key and returns photo links with contributor credits.
+Without a key, the viewer and explorer use Wikipedia/Wikimedia Commons photos.
 
 Usage:
     python serve.py            # serve on http://localhost:8000 and open the browser
     python serve.py 8080       # custom port
 
 Setup (optional, for Google photos):
-    1. Google Cloud Console → enable "Places API" → create an API key
+    1. Google Cloud Console → enable "Places API (New)" → create an API key
     2. Put the key in api_key.txt (gitignored) or set GOOGLE_API_KEY
     3. Restart serve.py
 """
 
 import json
+import logging
 import os
 import sys
 import urllib.parse
-import urllib.request
+import urllib.error
 import webbrowser
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+from pathlib import Path
 
-PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8000
+from convert import REVIEWED_FILE, curated_categories
+from discovery import Discovery, STATE_DIR
+from google_photos import GooglePhotos, coordinates
+
 KEY_FILE = "api_key.txt"
-PHOTO_CACHE_MAX = 2000
 
 API_KEY = os.environ.get("GOOGLE_API_KEY", "").strip()
 if not API_KEY and os.path.exists(KEY_FILE):
     with open(KEY_FILE) as f:
         API_KEY = f.read().strip()
 
-_details_cache = {}
-_photo_cache = {}
-
-
-def _places_api(path, params):
-    params = {**params, "key": API_KEY}
-    url = f"https://maps.googleapis.com/maps/api/place/{path}?{urllib.parse.urlencode(params)}"
-    with urllib.request.urlopen(url, timeout=20) as r:
-        return json.load(r)
+google_photos = GooglePhotos(API_KEY)
 
 
 class Handler(SimpleHTTPRequestHandler):
+    review = Discovery()
+
+    def send_head(self):
+        path = Path(self.translate_path(self.path)).resolve()
+        private = STATE_DIR.resolve()
+        if path == private or private in path.parents or path.name in (KEY_FILE, "places_cache.json"):
+            self.send_error(404)
+            return None
+        return super().send_head()
+
     def end_headers(self):
         # Data files must never be served from browser cache without revalidation
         # (heuristic caching on Last-Modified otherwise serves stale all.json).
-        if self.path.endswith(".json"):
+        if self.path.startswith(("/api/place-photos", "/api/photo")):
+            self.send_header("Cache-Control", "no-store")
+        elif self.path.endswith(".json") or self.path.startswith("/api/discovery"):
             self.send_header("Cache-Control", "no-cache")
         super().end_headers()
 
     def do_GET(self):
-        if self.path.startswith("/api/place-photos"):
+        url = urllib.parse.urlsplit(self.path)
+        if url.path == "/api/discovery":
+            query = urllib.parse.parse_qs(url.query)
+            category = query.get("category", [""])[0]
+            try:
+                page = max(1, int(query.get("page", ["1"])[0]))
+            except ValueError:
+                return self._json({"error": "Invalid page."}, 400)
+            include_possible = query.get("possible", ["0"])[0] == "1"
+            return self._json(self.review.snapshot(category, page, include_possible))
+        if url.path == "/api/place-photos":
             self._place_photos()
-        elif self.path.startswith("/api/photo"):
+        elif url.path == "/api/photo":
             self._photo()
         else:
             super().do_GET()
+
+    def do_POST(self):
+        path = urllib.parse.urlsplit(self.path).path
+        if path not in ("/api/discovery/scan", "/api/discovery/decision"):
+            return self._json({"error": "Unknown action."}, 404)
+        port = self.server.server_port
+        origins = {f"http://{host}" + (f":{port}" if port != 80 else "")
+                   for host in ("localhost", "127.0.0.1")}
+        if self.headers.get("Origin") not in origins or self.headers.get_content_type() != "application/json":
+            return self._json({"error": "Open the review page from the local server."}, 403)
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if not 0 < length <= 4096:
+                raise ValueError
+            data = json.loads(self.rfile.read(length))
+            if not isinstance(data, dict):
+                raise ValueError
+        except (ValueError, UnicodeError):
+            return self._json({"error": "Invalid request."}, 400)
+
+        if path.endswith("/scan"):
+            online = data.get("online", False)
+            category = data.get("category", "")
+            region = data.get("region", "")
+            if (not isinstance(online, bool) or category not in ["", *curated_categories()]
+                    or not isinstance(region, str) or len(region) > 100):
+                return self._json({"error": "Invalid scan settings."}, 400)
+            started = self.review.start(online, category, region.strip())
+            return self._json({"started": started}, 202)
+
+        key, approve = data.get("id"), data.get("approve")
+        known = data.get("known", False)
+        categories = data.get("categories")
+        if not isinstance(key, str) or not isinstance(approve, bool) or not isinstance(known, bool) or (approve and known):
+            return self._json({"error": "Invalid review decision."}, 400)
+        if categories is not None and (
+            not approve or not isinstance(categories, list) or not categories
+            or not all(isinstance(category, str) for category in categories)
+        ):
+            return self._json({"error": "Choose at least one of your existing lists."}, 400)
+        try:
+            if not self.review.decide(key, approve, known, categories):
+                return self._json({"error": "This site has already been approved."}, 409)
+        except KeyError:
+            return self._json({"error": "This candidate is no longer pending. Refresh the list."}, 404)
+        except ValueError as error:
+            return self._json({"error": str(error)}, 400)
+        except Exception:
+            logging.exception("Could not save or publish the decision")
+            return self._json({"error": "Could not finish saving the decision. Please retry."}, 500)
+        return self._json({"saved": True})
 
     def _json(self, payload, status=200):
         body = json.dumps(payload).encode()
@@ -67,61 +134,67 @@ class Handler(SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    # GET /api/place-photos?pid=<cid> -> {photos: [{ref,w,h}], attributions: [...]}
-    def _place_photos(self):
+    def _google_photos_allowed(self):
+        if self.headers.get("Sec-Fetch-Site") == "cross-site":
+            self._json({"error": "Use the local viewer."}, 403)
+            return False
         if not API_KEY:
-            return self._json({"error": "no-key"}, 501)
-        pid = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).get("pid", [""])[0]
-        if not pid:
-            return self._json({"error": "missing pid"}, 400)
-        if pid in _details_cache:
-            return self._json(_details_cache[pid])
-        try:
-            data = _places_api("details/json", {"place_id": pid, "fields": "photos"})
-        except Exception as e:
-            return self._json({"error": str(e)}, 502)
-        if data.get("status") not in ("OK",):
-            return self._json({"error": data.get("status", "UNKNOWN"), "photos": [], "attributions": []},
-                              404 if data.get("status") == "NOT_FOUND" else 502)
-        photos = [{"ref": p["photo_reference"], "w": p.get("width"), "h": p.get("height")}
-                  for p in data.get("result", {}).get("photos", [])]
-        attributions = [a for p in data.get("result", {}).get("photos", [])
-                        for a in p.get("html_attributions", [])][:5]
-        out = {"photos": photos, "attributions": attributions}
-        if len(_details_cache) > PHOTO_CACHE_MAX:
-            _details_cache.clear()
-        _details_cache[pid] = out
-        self._json(out)
+            self._json({"error": "no-key"}, 501)
+            return False
+        return True
 
-    # GET /api/photo?ref=<photo_reference>&w=800 -> the image bytes
-    # (proxied so the API key never reaches the browser)
-    def _photo(self):
-        if not API_KEY:
-            return self._json({"error": "no-key"}, 501)
-        qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
-        ref = qs.get("ref", [""])[0]
-        w = qs.get("w", ["800"])[0]
-        if not ref:
-            return self._json({"error": "missing ref"}, 400)
+    def _place_photos(self):
+        if not self._google_photos_allowed():
+            return
+        query = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+        pid = query.get("pid", [""])[0]
+        name = query.get("name", [""])[0].strip()[:180]
+        point = coordinates(query.get("lat", [None])[0], query.get("lng", [None])[0])
+        if len(pid) > 512:
+            return self._json({"error": "Invalid place identifier."}, 400)
         try:
-            data = _places_api("photo", {"photo_reference": ref, "maxwidth": w})
-        except Exception as e:
-            return self._json({"error": str(e)}, 502)
-        self.send_response(200)
-        self.send_header("Content-Type", "image/jpeg")
-        self.send_header("Content-Length", str(len(data)))
-        self.send_header("Cache-Control", "public, max-age=86400")
+            include_address = query.get("address", ["0"])[0] == "1"
+            include_nearby = query.get("nearby", ["0"])[0] == "1"
+            result = google_photos.place_info(pid, name, point, include_address=include_address,
+                                              include_nearby=include_nearby)
+        except (OSError, ValueError) as error:
+            if isinstance(error, urllib.error.HTTPError) and error.code == 404:
+                return self._json({"photos": [], "address": ""})
+            logging.warning("Google Places photo lookup failed: %s", error)
+            return self._json({"error": "Google Places photo lookup failed."}, 502)
+        return self._json(result)
+
+    def _photo(self):
+        if not self._google_photos_allowed():
+            return
+        query = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+        ref = query.get("ref", [""])[0]
+        try:
+            width = int(query.get("w", ["800"])[0])
+            url = google_photos.media_url(ref, width)
+        except ValueError:
+            return self._json({"error": "Invalid Google photo request."}, 400)
+        except OSError as error:
+            logging.warning("Google Places image request failed: %s", error)
+            return self._json({"error": "Google Places image request failed."}, 502)
+        self.send_response(302)
+        self.send_header("Location", url)
+        self.send_header("Content-Length", "0")
         self.end_headers()
-        self.wfile.write(data)
 
 
 if __name__ == "__main__":
-    url = f"http://localhost:{PORT}/index.html"
+    port = int(sys.argv[1]) if len(sys.argv) > 1 else 8000
+    if Path(REVIEWED_FILE).exists():
+        Handler.review.publish()
+    url = f"http://localhost:{port}/index.html"
     if API_KEY:
         print(f"Google Places photos enabled (key from {KEY_FILE if os.path.exists(KEY_FILE) else 'GOOGLE_API_KEY'})")
     else:
         print("No Google API key found — photos will come from Wikipedia/Wikimedia Commons.")
         print(f"To enable Google photos, put a key in {KEY_FILE} (see header of serve.py).")
-    print(f"Serving on {url}  (Ctrl-C to stop)")
-    webbrowser.open(url)
-    ThreadingHTTPServer(("localhost", PORT), Handler).serve_forever()
+    with ThreadingHTTPServer(("localhost", port), Handler) as server:
+        print(f"Serving on {url}  (Ctrl-C to stop)")
+        Handler.review.start(False, "", "")
+        webbrowser.open(url)
+        server.serve_forever()

@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Site Viewer | Heritage Explorer</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    font-family: system-ui, sans-serif;
+    --bg: #f6f4ef;
+    --card: #fffdf8;
+    --ink: #28251e;
+    --muted: #615c51;
+    --line: #d9d0bf;
+    --accent: #365538;
+    --on-accent: #fffdf8;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #191715;
+      --card: #25221c;
+      --ink: #f2ecdf;
+      --muted: #c7bdae;
+      --line: #50483b;
+      --accent: #c5dcaf;
+      --on-accent: #1d2a1b;
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--ink); }
+  a { color: var(--accent); text-underline-offset: .2em; }
+  h1, h2, h3, p, dl, dd, figure { margin: 0; }
+  .shell { width: min(72rem, calc(100% - 2rem)); margin-inline: auto; }
+  .top, .toolbar, .navigation, .gallery-controls, .links { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
+  .top { justify-content: space-between; padding-block: 1.15rem; border-bottom: 1px solid var(--line); }
+  .home { color: var(--ink); font-weight: 650; text-decoration: none; }
+  main { padding-block: clamp(1.3rem, 3vw, 2.5rem) 2.5rem; }
+  h1, h2 { font-family: Georgia, serif; letter-spacing: -.035em; font-weight: 500; }
+  h1 { font-size: clamp(2.5rem, 6vw, 3.85rem); line-height: 1; margin-bottom: 1.05rem; }
+  h2 { font-size: clamp(1.65rem, 4.2vw, 2.85rem); overflow-wrap: anywhere; line-height: 1.12; }
+  h3 { font-size: 1rem; font-weight: 650; }
+  .toolbar { align-items: end; }
+  .toolbar label { display: grid; gap: .35rem; font-size: .9rem; font-weight: 650; min-width: 0; flex: 1 1 16rem; }
+  button, select { font: inherit; min-height: 2.6rem; border: 1px solid var(--line); border-radius: .42rem; color: var(--ink); background: var(--card); padding: .48rem .75rem; }
+  select { width: 100%; }
+  button { cursor: pointer; font-weight: 650; }
+  button:hover:not(:disabled) { border-color: var(--accent); }
+  button:disabled { cursor: default; opacity: .5; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .primary { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
+  .counter { display: flex; align-items: center; gap: .75rem; margin: .85rem 0 1rem; }
+  progress { block-size: .42rem; flex: 1; min-width: 0; accent-color: var(--accent); }
+  #position, #photo-position { color: var(--muted); font-size: .9rem; font-variant-numeric: tabular-nums; }
+  .site { display: grid; gap: 1.25rem; }
+  .site-heading { display: grid; gap: .65rem; }
+  .links { gap: .35rem .85rem; font-size: .93rem; }
+  .visuals { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+  .visuals[data-photos="unavailable"] { grid-template-columns: 1fr; }
+  .visuals[data-photos="unavailable"] .map-panel { grid-row: 1; }
+  .panel { min-width: 0; border: 1px solid var(--line); border-radius: .65rem; background: var(--card); overflow: hidden; }
+  .panel h3, .panel > .notice { padding: .7rem .9rem; }
+  .visual-stage { height: clamp(15rem, 30vw, 23rem); background: #1e211d; }
+  .photo { display: block; width: 100%; height: 100%; }
+  .photo img { display: block; width: 100%; height: 100%; object-fit: contain; }
+  .gallery-controls { justify-content: space-between; padding: .55rem .7rem; }
+  .gallery-controls button { min-height: 2.15rem; padding: .3rem .5rem; font-size: .85rem; }
+  .credit { padding: .45rem .75rem .65rem; font-size: .82rem; color: var(--muted); overflow-wrap: anywhere; }
+  .credit:empty { display: none; }
+  .map-stage { display: block; width: 100%; border: 0; background: #d8ddd2; }
+  .notes { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+  .notes section { min-width: 0; padding: .9rem 1rem; }
+  .notes h3 { margin-bottom: .5rem; }
+  .notes p, .notes dd { line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; }
+  .notes dl { display: grid; gap: .65rem; }
+  .notes .address-details { margin-bottom: .65rem; }
+  .notes dt { color: var(--muted); font-size: .86rem; font-weight: 650; }
+  .notes dd { margin-top: .14rem; }
+  .notes .links { margin-top: .65rem; }
+  .notice { color: var(--muted); }
+  #status, #retry { margin-top: 1rem; }
+  @media (max-width: 46rem) {
+    .visuals, .notes { grid-template-columns: 1fr; }
+    .visual-stage { height: 17rem; }
+  }
+  @media (max-width: 29rem) {
+    .toolbar > label { flex-basis: 100%; }
+  }
+</style>
+<script src="site-media.js" defer></script>
+<script src="viewer.js" defer></script>
+</head>
+<body>
+<header class="shell top">
+  <a class="home" href="index.html">Heritage Explorer</a>
+  <a href="explorer.html">Map explorer</a>
+</header>
+<main class="shell">
+  <h1>Site viewer</h1>
+  <div class="toolbar">
+    <label for="list">List <select id="list" disabled></select></label>
+    <nav class="navigation" aria-label="Site navigation">
+      <button type="button" id="previous" disabled>Previous</button>
+      <button type="button" id="next" disabled>Next</button>
+      <button type="button" class="primary" id="randomize" disabled>Randomize</button>
+    </nav>
+  </div>
+  <p class="notice" id="status" role="status">Loading heritage sites…</p>
+  <button type="button" id="retry" hidden>Retry</button>
+  <div class="counter" id="counter" hidden>
+    <progress id="progress" aria-label="Position in list"></progress>
+    <span id="position" role="status"></span>
+  </div>
+  <article class="site" id="site" aria-labelledby="site-name" hidden>
+    <div class="site-heading">
+      <h2 id="site-name" aria-live="polite"></h2>
+      <div class="links" id="site-links"></div>
+    </div>
+    <div class="visuals" id="visuals">
+      <section class="panel" aria-labelledby="photos-label">
+        <h3 id="photos-label">Photos</h3>
+        <p class="notice" id="photo-status" role="status"></p>
+        <figure id="photo-gallery" hidden>
+          <div class="visual-stage" id="photo-stage"></div>
+          <div class="gallery-controls" id="gallery-controls" hidden>
+            <button type="button" id="photo-previous">Previous photo</button>
+            <span id="photo-position" role="status"></span>
+            <button type="button" id="photo-next">Next photo</button>
+          </div>
+          <figcaption class="credit" id="photo-credit"></figcaption>
+        </figure>
+      </section>
+      <section class="panel map-panel" aria-labelledby="map-label">
+        <h3 id="map-label">Satellite map</h3>
+        <iframe class="visual-stage map-stage" id="site-map" title="Google Maps satellite view"
+          loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen hidden></iframe>
+        <p class="notice" id="map-status" hidden></p>
+        <p class="credit" id="coordinates"></p>
+      </section>
+    </div>
+    <div class="notes">
+      <section class="panel" id="background" aria-labelledby="background-label" hidden>
+        <h3 id="background-label">Background</h3>
+        <p id="summary"></p>
+        <div class="links" id="summary-source"></div>
+      </section>
+      <section class="panel" id="details" aria-labelledby="details-label" hidden>
+        <h3 id="details-label">Recorded details</h3>
+        <dl class="address-details" id="address-details" hidden>
+          <dt>Address</dt>
+          <dd id="address"></dd>
+        </dl>
+        <dl id="facts"></dl>
+      </section>
+    </div>
+  </article>
+</main>
+</body>
+</html>

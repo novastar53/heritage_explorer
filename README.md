@@ -209,24 +209,29 @@ python3 -m http.server 8000    # or: python serve.py
 
 ### Google Maps photos (optional)
 
-Place details show Wikipedia/Wikimedia Commons content by default. For Google
-Maps photos instead:
+The Site Viewer can show Google Maps photos alongside Wikimedia photos.
+Enable **Places API (New)** in a billing-enabled Google Cloud project and put
+its key in the gitignored `api_key.txt` file or the `GOOGLE_API_KEY` environment
+variable. Restart `python3 serve.py` to activate it. The static site shows
+Wikimedia photos.
 
-1. Google Cloud Console → enable the **Places API** → create an **API key**
-   (personal use stays well within the monthly free tier — photos are only
-   fetched for places you actually click).
-2. `echo YOUR_KEY > api_key.txt` (gitignored) or `export GOOGLE_API_KEY=...`
-3. Restart `serve.py` — it proxies the Places API so the key never reaches the
-   browser, and shows Google photos (with the required attributions) in the
-   details panel, falling back to Wikipedia/Commons when Google has none.
-
-Note: headless scraping of Google Maps photos no longer works reliably — the
-signed-out page is served without photo content — so the Places API is the
-supported route.
+The local server uses the mapped name and coordinates to resolve saved Maps
+feature IDs to Google Places IDs. It looks up photos for the site being viewed
+and displays the photographer's credit. If the site has no Google photos,
+the viewer checks for the nearest photographed Google Maps marker within
+10 metres. It labels nearby photos with the other place and its distance,
+while keeping the site's own address and map pin. The API key stays on the server.
+See [Google's Place Photos documentation](https://developers.google.com/maps/documentation/places/web-service/place-photos).
 
 ### Pages
 
 - **`index.html`** — landing page.
+- **`viewer.html`** — browse one site at a time from any curated or source list.
+  The viewer opens Google Maps satellite imagery at the site's coordinates,
+  requesting zoom level 21. The matched Google Places address, recorded details,
+  sourced photos, and background appear when available. Use Previous and Next (or the arrow keys), or
+  select Randomize to shuffle the current list. A link such as
+  `viewer.html?list=favourite+stepwells` opens that list directly.
 - **`explorer.html`** — the explorer: category filter, era filter, heatmap or
   clustered markers, cross-list heat weighting, name search, "near me" radius,
   dark basemap. Clicking a marker opens a details panel with a Wikipedia
@@ -237,3 +242,40 @@ supported route.
   display mode, heat sliders, theme, and map view — so any view is a
   shareable link, e.g.
   `explorer.html#cats=forts+of+india,stepwells&era=late-medieval&mode=heat&v=7/17.4,78.5`.
+
+## Discovering and reviewing new sites
+
+Run `python3 serve.py` from this directory and open **Discover and review sites**
+on the home page. The review page uses the local Python server. The public map
+can still be served as static files.
+
+- The server scans the OpenStreetMap, Wikidata and other datasets already in
+  `external/` against all 30 curated lists at startup. Use **Scan saved
+  sources** to rerun the scan after updating those datasets. The list selector shows
+  how many candidates are available for each list.
+- **Search Wikipedia** pulls another page of geocoded articles for the selected
+  list, or searches every list when **All lists** is selected. Add a state,
+  district, country, or other search phrase to narrow the Wikipedia query.
+  Saved sources and earlier search results remain available. To refresh the
+  saved OpenStreetMap or Wikidata data first, use their existing commands in
+  [External sources](#external-sources-asi-state-boards-wikidata).
+- Discovery requires a specific building, complex, or mapped site. It filters
+  out town and city pins even when the source article mentions a monument nearby.
+  An archaeological excavation or ruin can qualify when the source identifies
+  the pin as the site itself.
+- Discovery skips sites already in any curated list by matching stable IDs
+  and nearby names, including short and descriptive versions of a name. Each
+  site appears once with checkboxes for every suggested list and the evidence
+  for each suggestion. Expand **Other lists** to choose any other curated list.
+  Favourite lists are unchecked until you select them.
+  **Show possible matches** reveals
+  candidates near a differently named curated place or almost on top of a
+  separate map pin. Choose **Already listed** to exclude a confirmed match from
+  every list. Check dates, attribution, and location before adding a site.
+  Sparse lists may need a different search area or source.
+- **Add to selected lists** saves the site's source and all checked memberships
+  in `reviewed_sites.json` and rebuilds the map once. Open or reload the Explorer
+  to see the site on each list. **Dismiss** skips its current suggestions.
+  Wikipedia search progress and dismissals stay in the ignored `.discovery/`
+  directory. Retain `reviewed_sites.json` with the generated `processed/`
+  files when publishing an updated static map.
