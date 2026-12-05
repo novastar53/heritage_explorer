@@ -78,6 +78,9 @@
         </select>
       </label>
       <label class="layer-switch"><input id="showRivers" type="checkbox" checked disabled> Rivers</label>
+      <label class="layer-switch" title="Opacity of the map's colours, boundaries and names">
+        <input id="mapOpacity" type="range" min="0" max="1" step="0.05" value="1"> Map
+      </label>
       <button id="fitSites" type="button" title="Zoom to the sites in the current filters">Fit sites</button>
       <p id="basemapStatus" role="status" hidden></p>
       <details id="heatControls" hidden>
@@ -89,7 +92,7 @@
           <label>Radius <input id="radius" type="range" min="5" max="50" value="14"></label>
           <label>Blur <input id="blur" type="range" min="1" max="30" value="10"></label>
           <label>Intensity <input id="scale" type="range" min="0.1" max="2" step="0.1" value="1"></label>
-          <label>Opacity <input id="heatOpacity" type="range" min="0" max="1" step="0.05" value="0.85"></label>
+          <label>Site opacity <input id="heatOpacity" type="range" min="0" max="1" step="0.05" value="0.85"></label>
         </div>
       </details>
     </div>
@@ -111,6 +114,6 @@
 <script src="explorer-admin.js?v=2"></script>
 <script src="explorer-xatra.js?v=3"></script>
 <script src="favourites.js?v=2"></script>
-<script src="explorer.js?v=8"></script>
+<script src="explorer.js?v=9"></script>
 </body>
 </html>

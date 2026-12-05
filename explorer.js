@@ -1,7 +1,7 @@
 'use strict';
 
 // ---------- Map setup ----------
-const map = L.map('map', { zoomControl: false, maxZoom: 19 }).setView([22.6, 79], 5);
+const map = L.map('map', { zoomControl: false, maxZoom: 19, zoomSnap: 0.25, zoomDelta: 0.5 }).setView([22.6, 79], 5);
 L.control.zoom({ position: 'bottomright' }).addTo(map);
 L.control.scale({ imperial: false }).addTo(map);
 new ResizeObserver(() => map.invalidateSize({ pan: false })).observe(map.getContainer());
@@ -78,10 +78,12 @@ let activeFavourites = null;
 let favouritesEnabled = false;
 let detailsSiteId = '';
 const basemapSelect = $('basemap'), riversCheckbox = $('showRivers'), basemapStatus = $('basemapStatus');
+const mapOpacityInput = $('mapOpacity');
 
 // ---------- URL state (shareable links) ----------
 // Hash params: cats (comma list, omitted when all selected), q, era, mode,
-// weight, r/b/s/o (heat sliders), theme, base, rivers, geographic filters, v (zoom/lat,lng).
+// weight, r/b/s/o (heat sliders), theme, base, rivers, mo (map overlay
+// opacity), geographic filters, v (zoom/lat,lng).
 const HEAT_DEFAULTS = { r: '14', b: '10', s: '1', o: '0.85' };
 
 function parseUrlState() {
@@ -95,6 +97,7 @@ function parseUrlState() {
     weight: p.get('weight') || 'uniform',
     sliders: { r: p.get('r'), b: p.get('b'), s: p.get('s'), o: p.get('o') },
     theme: p.get('theme'), basemap: p.get('base'), rivers: p.get('rivers') !== '0',
+    mapOpacity: p.get('mo'),
     geography: p,
     favourites: p.get('favourites'),
     view: v ? { z: Number(v[1]), lat: Number(v[2]), lng: Number(v[3]) } : null,
@@ -114,6 +117,16 @@ if (urlState.view) map.setView([urlState.view.lat, urlState.view.lng], urlState.
 document.body.classList.toggle('dark', urlState.theme === 'dark');
 $('darkBtn').setAttribute('aria-pressed', String(urlState.theme === 'dark'));
 riversCheckbox.checked = urlState.rivers;
+if (urlState.mapOpacity !== null && !isNaN(Number(urlState.mapOpacity))) mapOpacityInput.value = urlState.mapOpacity;
+
+function applyMapOpacity() {
+  // The map's own annotations: region fills, boundaries, names and rivers.
+  // Site markers and the heatmap follow the heat Opacity setting instead.
+  for (const pane of ['xatraShapes', 'xatraLabels', 'riversPane', 'adminHighlight']) {
+    map.getPane(pane).style.opacity = mapOpacityInput.value;
+  }
+}
+applyMapOpacity();
 
 function showTiles() {
   const requested = basemapSelect.value;
@@ -248,6 +261,7 @@ function installAtlas(payload) {
 
 basemapSelect.addEventListener('change', () => { showBasemap(); syncUrl(); });
 riversCheckbox.addEventListener('change', () => { updateRivers(); syncUrl(); });
+mapOpacityInput.addEventListener('input', () => { applyMapOpacity(); syncUrlSoon(); });
 map.on('zoomend', () => { showTiles(); updateRivers(); });
 map.on('moveend', () => xatraLayer?.updateLabels(map));
 fetch('atlas.json')
@@ -271,6 +285,7 @@ function syncUrl() {
   if (document.body.classList.contains('dark')) p.set('theme', 'dark');
   if (basemapSelect.value && basemapSelect.value !== defaultBasemap) p.set('base', basemapSelect.value);
   if (!riversCheckbox.checked) p.set('rivers', '0');
+  if (mapOpacityInput.value !== '1') p.set('mo', mapOpacityInput.value);
   adminFilter.addToUrl(p);
   if (favouritesSelect.value || urlState.favourites) p.set('favourites', favouritesSelect.value || urlState.favourites);
   const c = map.getCenter();
@@ -371,10 +386,8 @@ function rebuild(fit) {
   const heatPts = pts.map(p => [p.lat, p.lng, weightOf(p)]);
   if (heatLayer) { map.removeLayer(heatLayer); heatLayer = null; }
   heatLayer = L.heatLayer(heatPts, heatOptions(heatPts.length));
-  if (displayMode.value === 'heat') {
-    heatLayer.addTo(map);
-    setHeatOpacity();
-  }
+  if (displayMode.value === 'heat') heatLayer.addTo(map);
+  setHeatOpacity();
 
   cluster.clearLayers();
   cluster.addLayers(pts.map(p => {
@@ -407,10 +420,10 @@ function rebuild(fit) {
 }
 
 function setHeatOpacity() {
-  if (!heatLayer?._canvas) return;
+  // One setting fades the sites themselves: pins and clusters in markers
+  // mode, the heat canvas in heat mode. Pane opacity covers both.
   const opacity = visibleSites.length ? heatOpacity.value : '0';
-  heatLayer._canvas.style.opacity = opacity;
-  map.getContainer().style.setProperty('--heat-opacity', opacity);
+  for (const pane of ['overlayPane', 'shadowPane', 'markerPane']) map.getPane(pane).style.opacity = opacity;
 }
 
 // ---------- Legend ----------

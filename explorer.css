@@ -139,6 +139,7 @@ body { min-height: 100svh; display: grid; grid-template-rows: auto minmax(0, 1fr
   box-shadow: var(--shadow);
 }
 .layer-switch { display: flex; gap: .27rem; align-items: center; min-height: 2.25rem; white-space: nowrap; }
+#mapOpacity { width: 5.5rem; }
 #heatControls { position: relative; min-height: 2.25rem; }
 #heatControls summary { padding: .4rem .18rem; }
 .heat-controls {
@@ -159,16 +160,8 @@ body { min-height: 100svh; display: grid; grid-template-rows: auto minmax(0, 1fr
 .heat-controls input { width: 100%; }
 
 .xatra-atlas-tiles { filter: saturate(.82) contrast(.92) brightness(1.03); }
-/* Dim only the tiles so the heatmap and atlas labels keep their contrast. */
-.leaflet-map-pane:has(.leaflet-heatmap-layer) > .leaflet-tile-pane {
-  --heat-basemap-filter: brightness(calc(1 - var(--heat-tile-dimming, .36) * var(--heat-opacity, 0)))
-    saturate(calc(1 - .56 * var(--heat-opacity, 0)));
-}
-.leaflet-tile-pane { filter: var(--heat-basemap-filter, none); }
-body.dark .leaflet-tile-pane,
-.leaflet-tile-pane:has(.satellite-tiles) { --heat-tile-dimming: .16; }
 body.dark .leaflet-tile-pane:not(:has(.satellite-tiles)) {
-  filter: invert(1) hue-rotate(165deg) saturate(.58) brightness(.83) var(--heat-basemap-filter, );
+  filter: invert(1) hue-rotate(165deg) saturate(.58) brightness(.83);
 }
 .river-label {
   color: #346475;
