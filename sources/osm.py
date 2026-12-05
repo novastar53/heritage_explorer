@@ -1,4 +1,4 @@
-"""Fetch heritage-relevant OpenStreetMap data for India via the Overpass API.
+"""Fetch heritage-relevant OpenStreetMap data for South Asia via the Overpass API.
 
 OSM is the only source that approaches "exhaustive" WITH coordinates: tens of
 thousands of mapped temples, mosques, forts, archaeological sites… Each enabled
@@ -38,9 +38,9 @@ ENDPOINTS = [
     "https://overpass.private.coffee/api/interpreter",
 ]
 
-# Category -> Overpass element filter (applied India-wide) + label for
-# unnamed features. Queries use `out center`, so ways/relations resolve to
-# their centroid.
+# Category -> Overpass element filter (applied across the covered countries)
+# + label for unnamed features. Queries use `out center`, so ways/relations
+# resolve to their centroid.
 CATEGORIES = {
     "osm hindu temples":        {"filter": 'nwr["amenity"="place_of_worship"]["religion"="hindu"]',    "label": "Hindu temple", "enabled": True},
     "osm mosques":              {"filter": 'nwr["amenity"="place_of_worship"]["religion"="muslim"]',   "label": "Mosque", "enabled": True},
@@ -53,8 +53,10 @@ CATEGORIES = {
     "osm stepwells":            {"filter": 'nwr["man_made"="stepwell"]',                               "label": "Stepwell", "enabled": True},
 }
 
+# India plus the neighbours the Explorer covers (see modernCountries in
+# explorer-admin.js): Afghanistan, Bangladesh, Bhutan, Nepal, Pakistan, Sri Lanka.
 QUERY_TEMPLATE = """[out:json][timeout:600];
-area["ISO3166-1"="IN"]->.a;
+area["ISO3166-1"~"^(IN|AF|BD|BT|NP|PK|LK)$"]->.a;
 {filter}(area.a);
 out center tags;"""
 
