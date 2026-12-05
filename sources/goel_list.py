@@ -46,7 +46,7 @@ STATE_ALIASES = {
     "PUNJAB": "Punjab",
     "DIU": "Goa",
     "LAKSHADWEEP": "Lakshadweep",
-    "DELHI": "National Capital Territory of Delhi",
+    "DELHI": "Delhi",  # GeoNames admin1 name
 }
 
 
@@ -83,15 +83,21 @@ def fold(s):
 
 STATE_RE = re.compile(r"^([A-Z][A-Z &'-]{2,30})\s*$")
 DISTRICT_RE = re.compile(r"^[IVXLC]+\.\s+(.+?)\s+District\.?\s*$", re.I)
+# Delhi numbers its locality headers like districts but without the word:
+# "I. Mehrauli" … "XVII. Other Areas". Only Delhi uses this form.
+LOCALITY_RE = re.compile(r"^[IVXLC]+\.\s+([A-Z].{1,40}?)\.?\s*$")
 ENTRY_RE = re.compile(r"^(\d+)\.\s+(.+)$")
-SUBENTRY_RE = re.compile(r"^\((?:i{1,3}|iv|v|vi{0,3}|ix|xi{0,2})\)\s+(.+)$", re.I)
+SUBENTRY_RE = re.compile(r"^\((?:\d{1,2}|i{1,3}|iv|v|vi{0,3}|ix|xi{0,2})\)\s+(.+)$", re.I)
 FATE_RE = re.compile(r"(Temple site and materials used|Temple materials used|Temple site|"
                      r"Converted\s+[\w' -]*[Tt]emple|Converted\s+\S+ shrine)\.?\s*$")
 NOISE = {"Rarest Archiver", "Mute Witnesses", ""}
 
 
 def parse_book(path):
-    """Yield {monument, place, district, state, fate} facts from the survey chapter."""
+    """Yield {monument, place, district, state, fate, description} facts from
+    the survey chapter. description is the entry's full text — the OCR wraps
+    longer entries across lines, and the wrapped part often carries the
+    details that help locate the site (and sometimes the fate itself)."""
     text = open(path, encoding="utf-8", errors="replace").read()
     lines = [ln.strip() for ln in text.splitlines()]
 
@@ -101,11 +107,30 @@ def parse_book(path):
         if m and m.group(1) not in ("CONTENTS", "PREFACE", "APPENDIX"):
             state_names.add(m.group(1))
 
+    def is_boundary(ln):
+        return (not ln or ln in NOISE or ENTRY_RE.match(ln) or SUBENTRY_RE.match(ln)
+                or DISTRICT_RE.match(ln) or LOCALITY_RE.match(ln)
+                or (STATE_RE.match(ln) and STATE_RE.match(ln).group(1) in state_names)
+                or ln.startswith(". "))
+
+    def full_text(i, first):
+        """Entry text plus wrapped continuation lines (skipping page numbers)."""
+        parts = [first]
+        for j in range(i + 1, min(i + 6, len(lines))):
+            ln = lines[j]
+            if re.fullmatch(r"\d+", ln):
+                continue  # page number
+            if is_boundary(ln):
+                break
+            parts.append(ln)
+        return re.sub(r"\s+", " ", " ".join(parts)).strip()
+
     records = []
     state = district = None
     cur_place = None
+    locality_style = False  # Delhi: roman locality headers, entries are monuments
     in_survey = False
-    for ln in lines:
+    for i, ln in enumerate(lines):
         if ln == "Let the Mute Witnesses Speak":
             in_survey = True
         if ln.startswith("INCIDENTS OF COMMUNAL"):
@@ -117,38 +142,83 @@ def parse_book(path):
         if m and m.group(1) in state_names and len(m.group(1)) > 3:
             state = m.group(1)
             district = cur_place = None
+            locality_style = False
             continue
         m = DISTRICT_RE.match(ln)
         if m:
             district = m.group(1).strip()
             cur_place = None
+            locality_style = False
+            continue
+        m = LOCALITY_RE.match(ln)
+        if m and state:
+            district = m.group(1).strip()
+            cur_place = None
+            locality_style = True
+            continue
+
+        # Delhi's numbered lines are monuments at the current locality ("4.
+        # Dargah of Shykh Qutbu'd-Din…", or "… in Kotla Mubarakpur"); some lost
+        # their number to OCR and start with ". " instead.
+        if locality_style and district and (ENTRY_RE.match(ln) or ln.startswith(". ")):
+            body = ENTRY_RE.match(ln).group(2).strip() if ENTRY_RE.match(ln) else ln[2:].strip()
+            description = full_text(i, body)
+            in_m = re.search(r"\bin\s+([A-Z][A-Za-z'’ -]{2,25})\.?\s*$", body)
+            records.append(make_record(body, in_m.group(1) if in_m else district, "", state,
+                                       description))
             continue
 
         m = ENTRY_RE.match(ln)
-        if m and state and district:
+        if m and state:
+            # Delhi, Kashmir, Kerala, Assam and Lakshadweep have no district
+            # sub-headers in the book — their entries carry an empty district
             body = m.group(2).strip()
             place, rest = (body.split(",", 1) + [""])[:2] if "," in body else (body, "")
             cur_place = place.strip().rstrip(".")
             if rest.strip():
-                records.append(make_record(rest.strip(), cur_place, district, state))
+                records.append(make_record(rest.strip(), cur_place, district or "", state,
+                                           full_text(i, body)))
             continue
         m = SUBENTRY_RE.match(ln)
-        if m and state and district and cur_place:
-            records.append(make_record(m.group(1).strip(), cur_place, district, state))
+        if m and state and cur_place:
+            records.append(make_record(m.group(1).strip(), cur_place, district or "", state,
+                                       full_text(i, m.group(1).strip())))
+            continue
+
+        # one-line sections with no numbering at all (Himachal Pradesh, Diu)
+        if (state and not cur_place and FATE_RE.search(ln) and len(ln) < 90):
+            place, rest = (ln.split(",", 1) + [""])[:2] if "," in ln else ("", ln)
+            records.append(make_record(rest.strip() or ln,
+                                       (place or district or state).strip(), district or "", state,
+                                       full_text(i, ln)))
     return records
 
 
-def make_record(desc, place, district, state):
+def make_record(desc, place, district, state, description=""):
     fate_m = FATE_RE.search(desc)
     fate = fate_m.group(1).strip() if fate_m else ""
     monument = FATE_RE.sub("", desc).strip().rstrip(".").strip()
+    # a lost parent numbered line leaves the "(iii)" marker on the sub-entry
+    monument = re.sub(r"^\((?:\d{1,2}|i{1,3}|iv|v|vi{0,3}|ix|xi{0,2})\)\s*", "", monument, flags=re.I)
     monument = re.sub(r"\s+", " ", monument)
+    description = fold(description).strip()
+    # drop the description when it adds nothing beyond place + monument + fate
+    # (fold each part first: norm() drops accented letters outright, so an
+    # unfolded "Idgáh" would never match the folded description's "Idgah")
+    extra = norm(description)
+    parts = sorted((norm(fold(place)), norm(fold(monument)), norm(fold(fate))), key=len, reverse=True)
+    for part in parts:
+        if part:
+            extra = extra.replace(part, " ")
+    if not extra.strip():
+        description = ""
     return {
         "monument": fold(monument),
-        "place": fold(place),
+        "place": fold(place).lstrip(". ").strip(),
         "district": fold(district),
         "state": canon_state(state),
         "fate": fate,
+        "description": description,
     }
 
 
@@ -412,17 +482,19 @@ def main():
     os.makedirs(REGISTRY_DIR, exist_ok=True)
     reg_file = os.path.join(REGISTRY_DIR, reg_name)
     with open(reg_file, "w", encoding="utf-8", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=["monument", "place", "district", "state", "fate"])
+        w = csv.DictWriter(f, fieldnames=["monument", "place", "district", "state", "fate", "description"])
         w.writeheader()
         w.writerows(records)
     print(f"registry -> {reg_file}")
 
     admin1, admin2, gplaces = load_geonames(args.geonames)
-    # name -> places, for candidate lookup
+    # name -> places, for candidate lookup; space-squashed keys too, since the
+    # book writes "Biharsharif" where GeoNames has "Bihar Sharif"
     by_name = defaultdict(list)
     for gp in gplaces:
         for n in gp["names"]:
             by_name[n].append(gp)
+            by_name[n.replace(" ", "")].append(gp)
 
     matched, unmatched = [], []
     for r in records:
@@ -431,6 +503,13 @@ def main():
         gnames = state_group(r["state"]) | {r["state"]}
         scodes = {admin1[s.lower()] for s in gnames if s.lower() in admin1}
         cands = [g for g in by_name.get(pname, []) if g["admin1"] in scodes] if scodes else []
+        if not cands:
+            cands = [g for g in by_name.get(pname.replace(" ", ""), []) if g["admin1"] in scodes] if scodes else []
+        if not cands and r["state"] == "Delhi":
+            # Delhi's entries are localities of one city — town-level
+            # resolution means the city centre is the honest placement
+            cands = sorted((g for g in by_name.get("delhi", []) if g["admin1"] in scodes),
+                           key=lambda g: -g["pop"])[:1]
         if not cands:
             # stateless (or state mismatch — the book's geography is medieval):
             # accept a unique India-wide name (Somnath…) or a dominant city
@@ -455,8 +534,10 @@ def main():
                 "ext_id": f"{id_prefix}:{norm(r['state'])}/{norm(r['district'])}/{norm(r['place'])}/{len(matched)}",
                 "source_url": source_url,
                 "source_label": source_label,
-                "note": ", ".join(x for x in (r["district"] + " district" if r["district"] else "",
-                                              r["state"], r["fate"]) if x),
+                "note": "; ".join(x for x in (
+                    ", ".join(x for x in (r["district"] + " district" if r["district"] else "",
+                                          r["state"], r["fate"]) if x),
+                    r.get("description", "")) if x),
                 "tags": "location=approx town centroid",
                 "eras": ["late-medieval"],
             })
@@ -469,7 +550,7 @@ def main():
     un_file = os.path.join(REGISTRY_DIR, un_name)
     if unmatched:
         with open(un_file, "w", encoding="utf-8", newline="") as f:
-            w = csv.DictWriter(f, fieldnames=["monument", "place", "district", "state", "fate"])
+            w = csv.DictWriter(f, fieldnames=["monument", "place", "district", "state", "fate", "description"])
             w.writeheader()
             w.writerows(unmatched)
     elif os.path.exists(un_file):
