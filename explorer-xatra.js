@@ -50,7 +50,8 @@ function buildXatraBasemap(payload, key) {
     if (!bounds.isValid()) continue;
     const name = flag.display_label || flag.label;
     nations.push(xatraRegion(flag.label, name, bounds, geometry[flag.geom_id]));
-    if (flag.centroid) labelLocations.push({ location: L.latLng(flag.centroid), bounds, name });
+    const location = flag.centroid ? L.latLng(flag.centroid) : bounds.getCenter();
+    labelLocations.push({ location, bounds, name });
   }
 
   for (const admin of payload.admins) {

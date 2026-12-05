@@ -257,10 +257,12 @@ Editing site lists does not require rebuilding the atlas.
 Choose **Xatra · Ancient nations** or **Xatra · Districts** in the basemap
 menu to draw srajma’s [historical regions](https://xatra.indike.org/nations_indic)
 or [districts of the subcontinent](https://xatra.indike.org/admin_india_2)
-beneath the Explorer’s markers and heatmap. Run `python3 serve.py` to use these
-two layers. The server loads the published Xatra exports on first use and keeps
-them in memory. GitHub Pages can still link to the original Xatra maps from
-the basemap menu.
+beneath the Explorer’s markers and heatmap on GitHub Pages or the local Explorer.
+The browser loads [Xatra’s published GADM boundaries](https://huggingface.co/datasets/srajma/xatra-data)
+on demand and applies the definitions in `xatra-sources.json`. The first load
+can take a few seconds. These layers use the Explorer’s Natural Earth rivers.
+If the browser cannot load the source files, the local server can fall back to
+the published Xatra export.
 
 The geography filters follow the basemap. **Xatra · Ancient nations** filters
 by the historical regions in that map, and **Xatra · Districts** uses the
@@ -281,6 +283,7 @@ To rebuild the geographic layers, use Python 3.12 or later.
 ```bash
 python3 -m pip install xatra==2.16.0
 python3 build_atlas.py
+python3 build_xatra_sources.py
 ```
 
   The full UI state lives in the URL hash — selected categories, search, era,

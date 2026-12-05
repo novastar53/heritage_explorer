@@ -128,6 +128,35 @@ function showTiles() {
   if (baseLayer) baseLayer.addTo(map);
 }
 
+function loadXatraSource(key) {
+  return new Promise((resolve, reject) => {
+    const worker = new Worker('xatra-source-worker.js?v=1');
+    const finish = (callback, value) => {
+      clearTimeout(timeout);
+      worker.terminate();
+      callback(value);
+    };
+    const timeout = setTimeout(() => finish(reject, new Error('Xatra source timed out')), 60000);
+    worker.onmessage = ({ data }) => data.error
+      ? finish(reject, new Error(data.error))
+      : finish(resolve, data.payload);
+    worker.onerror = event => finish(reject, new Error(event.message || 'Could not start the Xatra worker'));
+    worker.onmessageerror = () => finish(reject, new Error('Could not read the Xatra worker response'));
+    worker.postMessage(key);
+  });
+}
+
+async function loadXatraBasemap(key) {
+  try {
+    return await loadXatraSource(key);
+  } catch (error) {
+    if (!['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) throw error;
+    const response = await fetch(`api/xatra/${key}`, { signal: AbortSignal.timeout(30000) });
+    if (!response.ok) throw error;
+    return response.json();
+  }
+}
+
 async function showBasemap() {
   const request = ++basemapRequest;
   const key = basemapSelect.value;
@@ -144,10 +173,7 @@ async function showBasemap() {
   basemapStatus.textContent = 'Loading the Xatra map…';
   try {
     if (!loadedXatraBasemaps.has(key)) {
-      loadedXatraBasemaps.set(key, fetch(`api/xatra/${key}`).then(response => {
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        return response.json();
-      }).then(payload => buildXatraBasemap(payload, key)).catch(error => {
+      loadedXatraBasemaps.set(key, loadXatraBasemap(key).then(payload => buildXatraBasemap(payload, key)).catch(error => {
         loadedXatraBasemaps.delete(key);
         throw error;
       }));
@@ -169,8 +195,7 @@ async function showBasemap() {
     link.target = '_blank';
     link.rel = 'noopener';
     link.textContent = 'Open on Xatra';
-    basemapStatus.replaceChildren(location.hostname === 'localhost' || location.hostname === '127.0.0.1'
-      ? 'Could not load the Xatra layer. ' : 'Xatra layers need the local Explorer server. ', link);
+    basemapStatus.replaceChildren('Could not load the Xatra layer. ', link);
   }
 }
 
