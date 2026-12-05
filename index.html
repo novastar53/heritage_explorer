@@ -1,57 +1,91 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Explore the forts, temples, stepwells and historic sites of India through maps, photographs and curated lists.">
 <title>Heritage Explorer</title>
-<style>
-  :root { color-scheme: light dark; }
-  body {
-    margin: 0; min-height: 100vh; display: flex; flex-direction: column;
-    align-items: center; justify-content: center; gap: 8px;
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
-    background: #f6f4ef; color: #2a2622;
-  }
-  @media (prefers-color-scheme: dark) {
-    body { background: #191715; color: #e8e4de; }
-    .card { background: #232019; border-color: #3a352c; }
-  }
-  h1 { font-weight: 650; letter-spacing: -0.02em; margin: 0; font-size: 2rem; }
-  .sub { margin: 0 0 24px; color: #8a8177; }
-  .cards { display: flex; flex-direction: column; gap: 14px; width: min(420px, 90vw); }
-  .card {
-    display: block; padding: 18px 20px; border-radius: 12px; text-decoration: none;
-    background: #fffdf8; border: 1px solid #e2dccd; box-shadow: 0 1px 4px rgba(0,0,0,0.06);
-    color: inherit; transition: transform 0.12s ease, box-shadow 0.12s ease;
-  }
-  .card:hover { transform: translateY(-2px); box-shadow: 0 4px 14px rgba(0,0,0,0.12); }
-  .card .title { font-size: 1.15rem; font-weight: 600; }
-  .card .desc { font-size: 0.88rem; color: #8a8177; margin-top: 4px; }
-</style>
+<link rel="stylesheet" href="home.css?v=1">
+<script src="local-review.js?v=1" defer></script>
+<link rel="stylesheet" href="favourites.css?v=1">
 </head>
 <body>
-  <h1>Heritage Explorer</h1>
-  <p class="sub" id="count">Indian heritage sites, mapped</p>
-  <div class="cards">
-    <a class="card" href="explorer.html">
-      <div class="title">Explorer</div>
-      <div class="desc">All lists combined — filter by category, search, heatmap or clustered markers, near-me radius, dark mode. Click any marker for details and photos.</div>
-    </a>
-    <a class="card" href="viewer.html">
-      <div class="title">Site viewer</div>
-      <div class="desc">Browse a list one site at a time, with photos, an interactive map, and recorded details.</div>
-    </a>
-    <a class="card" href="review.html">
-      <div class="title">Discover and review sites</div>
-      <div class="desc">Find candidates for your lists and add approved sites to the map. Requires the local server.</div>
-    </a>
-  </div>
+<header class="masthead shell">
+  <a class="brand" href="index.html" aria-current="page">Heritage Explorer</a>
+  <nav aria-label="Main navigation">
+    <a href="explorer.html">Map</a>
+    <a href="viewer.html">Site Viewer</a>
+    <a href="review.html" data-local-review hidden>Discover and review sites</a>
+    <button type="button" data-favourites-account hidden>My favourites</button>
+  </nav>
+</header>
+
+<main class="shell">
+  <section class="hero" aria-labelledby="hero-heading">
+    <div class="hero-copy">
+      <h1 id="hero-heading">Explore India’s<br class="wide-break"> built heritage</h1>
+      <p class="intro">Find forts, temples, stepwells and archaeological sites on an interactive map, or follow a collection one site at a time.</p>
+      <div class="hero-actions">
+        <a class="primary-action" href="explorer.html">Explore the map <span aria-hidden="true">↗</span></a>
+        <a href="#collections">Browse collections <span aria-hidden="true">↓</span></a>
+      </div>
+      <p id="count" class="site-count" hidden></p>
+    </div>
+    <figure class="hero-photo">
+      <img src="assets/hampi.jpg" width="1280" height="854" alt="The carved stone chariot and gateway at the Vittala Temple complex" fetchpriority="high">
+      <figcaption>Vittala Temple, Hampi <span>Karnataka</span></figcaption>
+    </figure>
+  </section>
+
+  <section id="collections" class="collections" aria-labelledby="collections-heading">
+    <h2 id="collections-heading">Explore by collection</h2>
+    <ul class="collection-list">
+      <li><a class="collection" href="viewer.html?list=stepwells">
+        <img src="assets/raniki-vav.jpg" width="960" height="720" alt="" loading="lazy" decoding="async">
+        <div class="collection-label">
+          <div><h3>Stepwells</h3><p>Rani ki Vav, Gujarat</p></div><span aria-hidden="true">↗</span>
+        </div>
+      </a></li>
+      <li><a class="collection" href="viewer.html?list=forts%20of%20india">
+        <img src="assets/mehrangarh.jpg" width="960" height="540" alt="" loading="lazy" decoding="async">
+        <div class="collection-label">
+          <div><h3>Forts</h3><p>Mehrangarh Fort, Rajasthan</p></div><span aria-hidden="true">↗</span>
+        </div>
+      </a></li>
+      <li><a class="collection" href="viewer.html?list=buddhist%20sites%20in%20india">
+        <img src="assets/sanchi.jpg" width="960" height="540" alt="" loading="lazy" decoding="async">
+        <div class="collection-label">
+          <div><h3>Buddhist sites</h3><p>Sanchi, Madhya Pradesh</p></div><span aria-hidden="true">↗</span>
+        </div>
+      </a></li>
+    </ul>
+  </section>
+</main>
+
+<footer class="shell">
+  <details class="credits">
+    <summary>Photo credits</summary>
+    <p>Resized and cropped for display. All four photographs are licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>
+    <ul>
+      <li><a href="https://commons.wikimedia.org/wiki/File:Kallina_Ratha_and_Gopuram_of_Vittala_temple,_Hampi.jpg">Hampi</a> by Rohit Sharma</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:Steps,_Rani_Ka_Vav,_Patan,_Gujarat.jpg">Rani ki Vav</a> by Anilharnal</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:The_Mehrangarh_Fort,_Jodhpur,_Rajasthan.jpg">Mehrangarh Fort</a> by Alvin Antony 910</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:Stupa_1_at_Sanchi,_Eastern_Gateway,_Madhya_Pradesh,_India.jpg">Sanchi</a> by Rohit Sharma</li>
+    </ul>
+  </details>
+</footer>
 <script>
-  fetch('processed/all.json')
-    .then(r => r.ok ? r.json() : Promise.reject())
-    .then(d => { document.getElementById('count').textContent =
-      `${d.length.toLocaleString()} heritage sites, mapped — collected from Google Maps lists`; })
+  fetch('processed/all.json', { priority: 'low' })
+    .then(response => response.ok ? response.json() : [])
+    .then(sites => {
+      const total = sites.filter(site => Number.isFinite(site.lat) && Number.isFinite(site.lng)).length;
+      if (!total) return;
+      const count = document.getElementById('count');
+      count.textContent = `${total.toLocaleString()} mapped sites`;
+      count.hidden = false;
+    })
     .catch(() => {});
 </script>
+<script src="favourites.js?v=1"></script>
 </body>
 </html>

@@ -1,0 +1,28 @@
+.favourites-dialog {
+  width: min(35rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: 1.25rem;
+  color: CanvasText;
+  background: Canvas;
+  border: 1px solid GrayText;
+  border-radius: .65rem;
+  font: .92rem/1.5 system-ui, sans-serif;
+}
+.favourites-dialog::backdrop { background: #17231eb3; }
+.favourites-dialog header, .favourites-dialog form, .favourites-dialog li, .favourites-dialog > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .6rem;
+}
+.favourites-dialog header, .favourites-dialog li { justify-content: space-between; }
+.favourites-dialog h2, .favourites-dialog ul, .favourites-dialog p { margin: 0; }
+.favourites-dialog ul { list-style: none; padding: 0; margin-block: .9rem; }
+.favourites-dialog li { padding-block: .4rem; }
+.favourites-dialog > div, .favourites-dialog p:not(:empty) { margin-top: .85rem; }
+.favourites-dialog label { display: grid; gap: .35rem; }
+.favourites-dialog input, .favourites-dialog button, [data-favourites-account] { font: inherit; }
+.favourites-dialog input { width: min(100%, 15rem); min-width: 0; padding: .4rem; }
+.favourites-dialog button, [data-favourites-account] { cursor: pointer; padding: .4rem .7rem; }
+.favourites-dialog [hidden], [data-favourites-account][hidden] { display: none !important; }

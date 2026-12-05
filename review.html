@@ -30,6 +30,8 @@
     }
   }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  #review-availability p { max-width: 35rem; padding-block: .35rem; line-height: 1.55; }
   body { margin: 0; background: var(--bg); color: var(--text); }
   header, main { width: min(70rem, calc(100% - 2rem)); margin: auto; }
   header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; padding: 1.75rem 0 1.25rem; gap: .75rem; }
@@ -38,8 +40,18 @@
   a { color: var(--accent); text-underline-offset: .17em; }
   .toolbar, article { background: var(--surface); border: 1px solid var(--border); border-radius: .7rem; padding: 1rem; }
   .toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: .8rem; }
+  .maps-search { margin-top: .7rem; }
+  .maps-search label { flex: 1 1 17rem; min-width: 0; }
+  .maps-search input { width: 100%; }
+  #lookup-result { margin-top: .7rem; }
+  #lookup-result > label, #lookup-result > .links { margin-bottom: .7rem; }
+  #lookup-status:not(:empty) { margin-top: .6rem; }
+  .lookup-details { display: grid; gap: .45rem; }
+  .lookup-details iframe { width: 100%; height: 16rem; border: 0; border-radius: .4rem; }
+  .lookup-details summary { cursor: pointer; }
+  .lookup-details ul { margin: .45rem 0 0; padding-left: 1.25rem; }
   label { display: grid; gap: .32rem; font-size: .9rem; font-weight: 600; }
-  input, select, button { font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--border); border-radius: .4rem; padding: .55rem .7rem; min-height: 2.55rem; }
+  input, textarea, select, button { font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--border); border-radius: .4rem; padding: .55rem .7rem; min-height: 2.55rem; }
   select { max-width: 100%; }
   label { max-width: 100%; }
   button { cursor: pointer; font-weight: 600; }
@@ -59,6 +71,15 @@
   .notice { color: var(--warning); }
   .links, .actions, nav { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
   .links { gap: .9rem; }
+  .site-photos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; }
+  .site-photos > p { grid-column: 1 / -1; }
+  .site-photos figure { margin: 0; min-width: 0; }
+  .site-photos img { display: block; width: 100%; height: 8.5rem; object-fit: cover; border-radius: .4rem; background: var(--bg); }
+  .site-photos figcaption { margin-top: .2rem; font-size: .79rem; overflow-wrap: anywhere; }
+  .source-details { display: grid; gap: .5rem; margin: 0; }
+  .source-details > label > input, .source-details > label > textarea { min-width: 0; width: 100%; }
+  .source-details textarea { resize: vertical; min-height: 5rem; }
+  .source-details > button.primary { justify-self: start; }
   .suggestions { display: grid; gap: .75rem; border: 1px solid var(--border); border-radius: .45rem; padding: .55rem .65rem .75rem; min-width: 0; }
   .suggestions legend { color: var(--muted); font-size: .9rem; padding: 0 .25rem; }
   .suggestion { display: grid; grid-template-columns: 1rem 1fr; gap: .18rem .55rem; align-items: start; cursor: pointer; }
@@ -71,20 +92,45 @@
   nav { margin: 1rem 0 2rem; }
   nav[hidden] { display: none; }
 </style>
-<script src="review.js" defer></script>
+<script src="site-media.js?v=6" defer></script>
+<script src="local-review.js?v=1" defer></script>
+<script src="review.js?v=11" defer></script>
 </head>
 <body>
 <header>
   <h1>Discover and review sites</h1>
   <a href="explorer.html">Open Explorer</a>
 </header>
-<main>
+<main id="review-availability">
+  <p>Site discovery and review run on the local Heritage Explorer server.</p>
+  <p>Start it from the project folder with <code>python3 serve.py</code>, then open <strong>Discover and review sites</strong> from the local home page.</p>
+</main>
+<main id="review-app" data-local-review hidden>
+  <form class="toolbar maps-search" id="maps-link-search">
+    <label>Google Maps link <input id="maps-link" type="url" maxlength="2048" placeholder="https://maps.app.goo.gl/…" required></label>
+    <button type="submit" id="lookup-maps" disabled>Look up site</button>
+  </form>
+  <form class="toolbar maps-search" id="coordinate-search">
+    <label>Latitude, longitude <input id="coordinate-point" type="text" maxlength="80" placeholder="e.g. 27.17953, 78.02111" required></label>
+    <button type="submit" id="lookup-coordinates" disabled>Look up coordinates</button>
+  </form>
+  <p id="lookup-status" role="status"></p>
+  <section id="lookup-result" aria-label="Site lookup results" hidden></section>
   <div class="toolbar">
     <label>List <select id="category"><option value="">All lists</option></select></label>
     <label>Search area (optional) <input id="region" maxlength="100" placeholder="e.g. Rajasthan"></label>
     <button type="button" id="scan">Scan saved sources</button>
     <button type="button" id="search" class="primary">Search Wikipedia</button>
+    <button type="button" id="search-maps">Search Google Maps</button>
+    <label>Show <select id="candidate-source">
+      <option value="">All sources</option>
+      <option value="google">Google Maps results</option>
+    </select></label>
   </div>
+  <form class="toolbar maps-search" id="random-maps-search">
+    <label>Google Maps search <input id="maps-query" type="search" maxlength="200" placeholder="e.g. old Hindu temples in India" required></label>
+    <button type="submit" id="sample-maps" disabled>Find random sites</button>
+  </form>
   <p id="status" role="status">Connecting to the local review server…</p>
   <p id="error" role="alert"></p>
   <p id="summary"></p>

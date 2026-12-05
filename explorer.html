@@ -7,539 +7,110 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous" />
 <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" integrity="sha384-pmjIAcz2bAn0xukfxADbZIb3t8oRT9Sv0rvO+BR5Csr6Dhqq+nZs59P0pPKQJkEV" crossorigin="anonymous" />
 <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" integrity="sha384-wgw+aLYNQ7dlhK47ZPK7FRACiq7ROZwgFNg0m04avm4CaXS+Z9Y7nMu8yNjBKYC+" crossorigin="anonymous" />
-<style>
-  :root {
-    --bar-bg: #ffffff;
-    --bar-fg: #222222;
-    --bar-border: #e0e0e0;
-  }
-  body.dark {
-    --bar-bg: #1e1e1e;
-    --bar-fg: #e8e8e8;
-    --bar-border: #3a3a3a;
-  }
-  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
-         background: var(--bar-bg); color: var(--bar-fg); }
-  #map { height: 100vh; width: 100%; }
-
-  .controls { position: absolute; z-index: 1000; top: 10px; left: 10px; right: 10px;
-    display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
-    background: var(--bar-bg); color: var(--bar-fg); opacity: 0.96;
-    padding: 8px 10px; border-radius: 8px; border: 1px solid var(--bar-border);
-    box-shadow: 0 1px 6px rgba(0,0,0,0.25); font-size: 13px; }
-  .controls label { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
-  .controls input[type=range] { width: 110px; }
-  .controls input[type=text] { width: 170px; padding: 4px 6px; border: 1px solid var(--bar-border);
-    border-radius: 4px; background: var(--bar-bg); color: var(--bar-fg); }
-  .controls select, .controls button { padding: 4px 8px; border: 1px solid var(--bar-border); border-radius: 4px;
-    background: var(--bar-bg); color: var(--bar-fg); cursor: pointer; font-size: 13px; }
-  .controls button:hover { filter: brightness(0.92); }
-  body.dark .controls button:hover { filter: brightness(1.25); }
-  .spacer { flex: 1; }
-  #count { font-size: 12px; color: #777; }
-  body.dark #count { color: #aaa; }
-
-  #catPanel { position: absolute; z-index: 1000; top: 56px; left: 10px; max-height: 60vh; overflow-y: auto;
-    background: var(--bar-bg); color: var(--bar-fg); border: 1px solid var(--bar-border); border-radius: 8px;
-    box-shadow: 0 1px 6px rgba(0,0,0,0.25); padding: 8px 10px; font-size: 13px; display: none; }
-  #catPanel.open { display: block; }
-  #catPanel .cat-row { display: flex; align-items: center; gap: 7px; padding: 2px 0; white-space: nowrap; }
-  #catPanel .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
-  #catPanel .cat-links { margin-bottom: 6px; font-size: 12px; }
-  #catPanel .cat-links a { color: #1976d2; cursor: pointer; margin-right: 10px; }
-
-  .legend { background: var(--bar-bg); color: var(--bar-fg); padding: 8px 10px; border-radius: 6px;
-    border: 1px solid var(--bar-border); box-shadow: 0 1px 4px rgba(0,0,0,0.2); font-size: 12px; max-width: 220px; }
-  .legend-title { font-weight: 600; margin-bottom: 6px; }
-  .legend-bar { width: 160px; height: 10px; border-radius: 3px;
-    background: linear-gradient(to right, #0b3d91 0%, #0b7b7b 25%, #336600 50%, #b8860b 75%, #7b0000 100%); }
-  .legend-labels { display: flex; justify-content: space-between; margin-top: 4px; }
-  .legend .cat-row { display: flex; align-items: center; gap: 6px; padding: 1px 0; }
-  .legend .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
-
-  body.dark .leaflet-tile-pane {
-    filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.9) saturate(0.35);
-  }
-
-  .leaflet-popup-content { font-size: 13px; }
-
-  /* Details panel */
-  #detailsPanel { position: absolute; z-index: 1100; top: 0; right: 0; height: 100%;
-    width: min(380px, 92vw); background: var(--bar-bg); color: var(--bar-fg);
-    border-left: 1px solid var(--bar-border); box-shadow: -2px 0 12px rgba(0,0,0,0.25);
-    transform: translateX(105%); transition: transform 0.2s ease; overflow-y: auto;
-    box-sizing: border-box; padding: 14px 16px 20px; }
-  #detailsPanel.open { transform: none; }
-  #detailsClose { position: absolute; top: 8px; right: 10px; border: none; background: none;
-    color: var(--bar-fg); font-size: 22px; line-height: 1; cursor: pointer; opacity: 0.6; }
-  #detailsClose:hover { opacity: 1; }
-  .wiki-extract { font-size: 13px; line-height: 1.55; margin: 10px 0; }
-  .photo-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 8px; }
-  .photo-grid img { width: 100%; height: 120px; object-fit: cover; border-radius: 6px; display: block; }
-  .photo-credit { font-size: 11px; color: #999; margin-top: 10px; }
-  .google-photo { margin: 0; min-width: 0; }
-  .google-photo .photo-credit { margin-top: 3px; overflow-wrap: anywhere; }
-  .map-embed { width: 100%; height: 230px; border: 0; border-radius: 8px; margin-top: 6px; display: block; }
-  .popup-name { font-weight: 600; font-size: 14px; margin-bottom: 4px; }
-  .popup-note { color: #666; margin: 4px 0; }
-  .chip { display: inline-block; border-radius: 8px; padding: 1px 7px; font-size: 11px; margin: 2px 2px 0 0;
-    color: #fff; }
-</style>
+<link rel="stylesheet" href="explorer.css?v=2">
+<link rel="stylesheet" href="site-post.css?v=3">
+<script src="local-review.js?v=1" defer></script>
+<link rel="stylesheet" href="favourites.css?v=1">
 </head>
-<body class="dark">
-<div class="controls">
-  <button id="catToggle">Categories ▾</button>
-  <label>Display <select id="displayMode">
-    <option value="markers" selected>Markers</option>
-    <option value="heat">Heatmap</option>
-  </select></label>
-  <label>Weight <select id="weightMode" title="How heat intensity is weighted">
-    <option value="uniform">Uniform</option>
-    <option value="crosslist">Cross-list boost</option>
-  </select></label>
-  <label>Radius <input id="radius" type="range" min="5" max="50" value="25"></label>
-  <label>Blur <input id="blur" type="range" min="1" max="30" value="15"></label>
-  <label>Intensity <input id="scale" type="range" min="0.1" max="2" step="0.1" value="1"></label>
-  <label>Opacity <input id="heatOpacity" type="range" min="0" max="1" step="0.05" value="1"></label>
-  <input id="search" type="text" placeholder="Search by name…" />
-  <label>Era <select id="eraSel"><option value="all">All eras</option></select></label>
-  <label>Near me <select id="nearKm">
-    <option value="0">off</option><option value="50">50 km</option><option value="100">100 km</option>
-    <option value="250">250 km</option><option value="500">500 km</option>
-  </select></label>
-  <button id="locateBtn" title="Use my location">📍</button>
-  <button id="darkBtn" title="Toggle dark basemap">🌙</button>
-  <div class="spacer"></div>
-  <span id="count"></span>
-</div>
+<body>
+<header class="masthead">
+  <a class="brand" href="index.html">Heritage Explorer</a>
+  <nav aria-label="Main navigation">
+    <a href="viewer.html">Site Viewer</a>
+    <a href="review.html" data-local-review hidden>Review sites</a>
+    <button type="button" data-favourites-account hidden>My favourites</button>
+    <button id="darkBtn" type="button" aria-pressed="false">Dark mode</button>
+  </nav>
+</header>
 
-<div id="catPanel"></div>
-<div id="detailsPanel"><button id="detailsClose" title="Close">×</button><div id="detailsBody"></div></div>
-<div id="map"></div>
+<main class="workspace">
+  <aside class="sidebar" aria-label="Find heritage sites">
+    <section class="filters">
+      <h1>Explore sites</h1>
+      <label class="field">Search by name
+        <input id="search" type="search" placeholder="e.g. Agra Fort">
+      </label>
+      <label class="field">Historical era
+        <select id="eraSel"><option value="all">All eras</option></select>
+      </label>
+      <label class="field" id="favourites-filter" hidden>My favourites
+        <select id="favourites-list"></select>
+      </label>
+      <div class="admin-filters">
+        <label class="field" hidden><span>Country</span><select id="adminCountry"></select></label>
+        <label class="field" hidden><span>Region</span><select id="adminRegion"></select></label>
+        <label class="field" hidden><span>District</span><select id="adminDistrict"></select></label>
+        <p id="adminStatus" role="status"></p>
+        <p id="adminCredit" hidden>Boundaries by <a href="https://www.geoboundaries.org/">geoBoundaries</a></p>
+      </div>
+      <div class="filter-row">
+        <button id="catToggle" type="button" aria-controls="catPanel" aria-expanded="false">Lists</button>
+        <label class="field">Near me
+          <select id="nearKm">
+            <option value="0">Off</option><option value="50">50 km</option><option value="100">100 km</option>
+            <option value="250">250 km</option><option value="500">500 km</option>
+          </select>
+        </label>
+        <button id="locateBtn" type="button">Locate me</button>
+      </div>
+      <div id="catPanel" hidden aria-label="Choose lists"></div>
+    </section>
+    <section class="results" aria-label="Matching sites">
+      <div class="results-heading">
+        <h2>Sites</h2>
+        <p id="count" role="status">Loading sites…</p>
+      </div>
+      <ul id="siteResults" class="site-results"></ul>
+      <button id="moreResults" class="more-results" type="button" hidden>Show more sites</button>
+    </section>
+  </aside>
+
+  <section class="map-stage" aria-label="Explore the map">
+    <div id="map" aria-label="Map of heritage sites"></div>
+    <div class="map-controls">
+      <label class="field">Basemap
+        <select id="basemap" disabled></select>
+      </label>
+      <label class="field">Display
+        <select id="displayMode">
+          <option value="markers" selected>Markers</option>
+          <option value="heat">Heatmap</option>
+        </select>
+      </label>
+      <label class="layer-switch"><input id="showRivers" type="checkbox" checked disabled> Rivers</label>
+      <button id="fitSites" type="button" title="Zoom to the sites in the current filters">Fit sites</button>
+      <p id="basemapStatus" role="status" hidden></p>
+      <details id="heatControls" hidden>
+        <summary>Heat settings</summary>
+        <div class="heat-controls">
+          <label class="field">Weight
+            <select id="weightMode"><option value="uniform">Uniform</option><option value="crosslist">Cross-list boost</option></select>
+          </label>
+          <label>Radius <input id="radius" type="range" min="5" max="50" value="25"></label>
+          <label>Blur <input id="blur" type="range" min="1" max="30" value="15"></label>
+          <label>Intensity <input id="scale" type="range" min="0.1" max="2" step="0.1" value="1"></label>
+          <label>Opacity <input id="heatOpacity" type="range" min="0" max="1" step="0.05" value="1"></label>
+        </div>
+      </details>
+    </div>
+
+    <aside id="detailsPanel" aria-label="Site details" aria-hidden="true" inert>
+      <button id="detailsClose" type="button" aria-label="Close site details">×</button>
+      <div id="detailsHeading"></div>
+      <div id="detailsPost"></div>
+      <div id="detailsBody"></div>
+    </aside>
+  </section>
+</main>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js" integrity="sha384-mFKkGiGvT5vo1fEyGCD3hshDdKmW3wzXW/x+fWriYJArD0R3gawT6lMvLboM22c0" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" integrity="sha384-eXVCORTRlv4FUUgS/xmOyr66XBVraen8ATNLMESp92FKXLAMiKkerixTiBvXriZr" crossorigin="anonymous"></script>
-<script src="site-media.js"></script>
-<script>
-'use strict';
-
-// ---------- Map setup ----------
-const map = L.map('map');
-map.createPane('heatPane');
-map.getPane('heatPane').style.zIndex = 450;
-map.getPane('heatPane').style.pointerEvents = 'none';
-
-// OpenStreetMap tiles (CARTO basemaps now require an API key)
-const osmTiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-  maxZoom: 19
-});
-osmTiles.addTo(map);
-map.setView([22, 78], 5);
-
-// ---------- Helpers ----------
-function escapeHtml(s) {
-  return String(s == null ? '' : s)
-    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-}
-// Only http(s) URLs may become links — data files can carry URLs from
-// external sources, and escapeHtml alone doesn't stop a javascript: scheme.
-function safeUrl(u) {
-  u = String(u == null ? '' : u).trim();
-  return /^https?:\/\//i.test(u) ? u : null;
-}
-const { cleanName, distKm, loadSiteMedia } = SiteMedia;
-function catColor(i) { return `hsl(${Math.round((i * 137.508) % 360)}, 62%, 42%)`; }
-
-const HEAT_GRADIENT = {0.2:'#0b3d91', 0.4:'#0b7b7b', 0.6:'#336600', 0.8:'#b8860b', 1.0:'#7b0000'};
-
-// ---------- State ----------
-let allPlaces = [];
-let catColors = new Map();       // category -> color
-let catNames = [];
-const selectedCats = new Set();  // empty set = all categories
-let defaultCats = new Set();     // baseline selection (for URL encoding)
-let heatLayer = null;
-// Canvas rendering + chunked cluster loading keep tens of thousands of
-// markers (the OSM categories) usable.
-const canvasRenderer = L.canvas({ padding: 0.5 });
-const cluster = L.markerClusterGroup({ disableClusteringAtZoom: 13, chunkedLoading: true });
-let userLoc = null;
-let userMarker = null;
-let nearCircle = null;
-
-// ---------- DOM ----------
-const $ = id => document.getElementById(id);
-const displayMode = $('displayMode'), weightMode = $('weightMode');
-const radiusInput = $('radius'), blurInput = $('blur'), scaleInput = $('scale'), heatOpacity = $('heatOpacity');
-const searchInput = $('search'), nearKmSel = $('nearKm'), eraSel = $('eraSel');
-
-// ---------- URL state (shareable links) ----------
-// Hash params: cats (comma list, omitted when all selected), q, era, mode,
-// weight, r/b/s/o (heat sliders, when non-default), theme, v (zoom/lat,lng).
-const HEAT_DEFAULTS = { r: '25', b: '15', s: '1', o: '1' };
-
-function parseUrlState() {
-  const p = new URLSearchParams(location.hash.slice(1));
-  const v = (p.get('v') || '').match(/^(\d+(?:\.\d+)?)\/(-?[\d.]+),(-?[\d.]+)$/);
-  return {
-    cats: p.has('cats') ? new Set(p.get('cats').split(',').filter(Boolean)) : null,
-    q: p.get('q') || '',
-    era: p.get('era') || 'all',
-    mode: p.get('mode') || 'markers',
-    weight: p.get('weight') || 'uniform',
-    sliders: { r: p.get('r'), b: p.get('b'), s: p.get('s'), o: p.get('o') },
-    theme: p.get('theme'),
-    view: v ? { z: Number(v[1]), lat: Number(v[2]), lng: Number(v[3]) } : null,
-  };
-}
-const urlState = parseUrlState();
-if (urlState.view) map.setView([urlState.view.lat, urlState.view.lng], urlState.view.z);
-if (urlState.theme === 'light') document.body.classList.remove('dark');
-
-function syncUrl() {
-  if (!catNames.length) return;  // data not loaded yet
-  const p = new URLSearchParams();
-  const isDefault = selectedCats.size === defaultCats.size && [...selectedCats].every(c => defaultCats.has(c));
-  if (!isDefault) p.set('cats', [...selectedCats].join(','));
-  const q = searchInput.value.trim();
-  if (q) p.set('q', q);
-  if (eraSel.value !== 'all') p.set('era', eraSel.value);
-  if (displayMode.value !== 'markers') p.set('mode', displayMode.value);
-  if (weightMode.value !== 'uniform') p.set('weight', weightMode.value);
-  [['r', radiusInput], ['b', blurInput], ['s', scaleInput], ['o', heatOpacity]].forEach(([k, el]) => {
-    if (el.value !== HEAT_DEFAULTS[k]) p.set(k, el.value);
-  });
-  if (!document.body.classList.contains('dark')) p.set('theme', 'light');
-  const c = map.getCenter();
-  p.set('v', `${map.getZoom()}/${c.lat.toFixed(4)},${c.lng.toFixed(4)}`);
-  history.replaceState(null, '', '#' + p.toString());
-}
-let urlTimer = null;
-function syncUrlSoon() { clearTimeout(urlTimer); urlTimer = setTimeout(syncUrl, 250); }
-map.on('moveend', syncUrlSoon);
-
-function currentOptions() {
-  return { radius: Number(radiusInput.value), blur: Number(blurInput.value),
-           maxZoom: 17, gradient: HEAT_GRADIENT, pane: 'heatPane' };
-}
-
-function weightOf(p) {
-  let w = 1;
-  if (weightMode.value === 'crosslist') w = 1 + 0.6 * (p.categories.length - 1);
-  return w * Number(scaleInput.value);
-}
-
-// ---------- Filtering ----------
-function getQuery() { return searchInput.value.trim().toLowerCase(); }
-
-function filteredPlaces() {
-  const q = getQuery(), nearKm = Number(nearKmSel.value), era = eraSel.value;
-  return allPlaces.filter(p => {
-    if (!p.categories.some(c => selectedCats.has(c))) return false;
-    if (era !== 'all' && !(p.eras || ['unclassified']).includes(era)) return false;
-    if (q && !(p.name || '').toLowerCase().includes(q)) return false;
-    if (nearKm && userLoc && distKm(userLoc.lat, userLoc.lng, p.lat, p.lng) > nearKm) return false;
-    return true;
-  });
-}
-
-// ---------- Layer rebuild ----------
-function rebuild(fit) {
-  const pts = filteredPlaces();
-
-  const heatPts = pts.map(p => [p.lat, p.lng, weightOf(p)]);
-  if (heatLayer) { map.removeLayer(heatLayer); heatLayer = null; }
-  heatLayer = L.heatLayer(heatPts, currentOptions());
-  if (displayMode.value === 'heat') {
-    heatLayer.addTo(map);
-    setHeatOpacity();
-  }
-
-  cluster.clearLayers();
-  pts.forEach(p => {
-    const mk = L.circleMarker([p.lat, p.lng], {
-      renderer: canvasRenderer,
-      radius: 6, weight: 1, opacity: 1, fillOpacity: 0.95,
-      color: 'rgba(0,0,0,0.35)',
-      fillColor: catColors.get(p.categories[0]) || '#1976d2'
-    });
-    mk.on('click', () => openDetails(p));
-    cluster.addLayer(mk);
-  });  if (displayMode.value === 'markers') cluster.addTo(map);
-
-  $('count').textContent = `${pts.length.toLocaleString()} / ${allPlaces.length.toLocaleString()} places`;
-  buildLegend(pts.length);
-
-  if (fit && pts.length && !urlState.view) {
-    map.fitBounds(L.latLngBounds(pts.map(p => [p.lat, p.lng])).pad(0.1));
-  }
-  urlState.view = null;  // only the initial load honors a URL view; fit after that
-  syncUrl();
-}
-
-function setHeatOpacity() {
-  if (heatLayer && heatLayer._canvas) heatLayer._canvas.style.opacity = String(heatOpacity.value);
-}
-
-// ---------- Legend ----------
-const legendControl = L.control({ position: 'bottomright' });
-legendControl.onAdd = function () {
-  const div = L.DomUtil.create('div', 'legend');
-  div.id = 'legendBox';
-  return div;
-};
-legendControl.addTo(map);
-
-function buildLegend() {
-  const box = $('legendBox');
-  if (displayMode.value === 'heat') {
-    box.innerHTML = `<div class="legend-title">Density</div>
-      <div class="legend-bar"></div>
-      <div class="legend-labels"><span>low</span><span>high</span></div>
-      <div style="margin-top:4px;color:#888">Weight: ${weightMode.options[weightMode.selectedIndex].text}</div>`;
-  } else {
-    const shown = catNames.filter(c => selectedCats.has(c));
-    const rows = shown.map(c =>
-      `<div class="cat-row"><span class="dot" style="background:${catColors.get(c)}"></span>${escapeHtml(c)}</div>`).join('');
-    box.innerHTML = `<div class="legend-title">Categories</div>${rows}`;
-  }
-}
-
-// ---------- Category panel ----------
-function buildCatPanel() {
-  const panel = $('catPanel');
-  const rows = catNames.map((c, i) => {
-    const n = allPlaces.filter(p => p.categories.includes(c)).length;
-    return `<label class="cat-row"><input type="checkbox" data-cat="${escapeHtml(c)}"${selectedCats.has(c) ? ' checked' : ''}>
-      <span class="dot" style="background:${catColors.get(c)}"></span>${escapeHtml(c)} <span style="color:#999">(${n})</span></label>`;
-  }).join('');
-  panel.innerHTML = `<div class="cat-links"><a id="catAll">Select all</a><a id="catNone">Select none</a></div>${rows}`;
-
-  panel.querySelectorAll('input[type=checkbox]').forEach(cb => {
-    cb.addEventListener('change', () => {
-      cb.checked ? selectedCats.add(cb.dataset.cat) : selectedCats.delete(cb.dataset.cat);
-      rebuild(true);
-    });
-  });
-  $('catAll').addEventListener('click', () => setAllCats(true));
-  $('catNone').addEventListener('click', () => setAllCats(false));
-}
-
-function setAllCats(on) {
-  selectedCats.clear();
-  if (on) catNames.forEach(c => selectedCats.add(c));
-  document.querySelectorAll('#catPanel input[type=checkbox]').forEach(cb => { cb.checked = on; });
-  rebuild(true);
-}
-
-$('catToggle').addEventListener('click', () => $('catPanel').classList.toggle('open'));
-
-// ---------- Events ----------
-displayMode.addEventListener('change', () => {
-  if (displayMode.value === 'heat') {
-    map.removeLayer(cluster);
-    if (heatLayer) heatLayer.addTo(map);
-    setHeatOpacity();
-  } else {
-    if (heatLayer) map.removeLayer(heatLayer);
-    cluster.addTo(map);
-  }
-  buildLegend();
-  syncUrl();
-});
-weightMode.addEventListener('change', () => { if (displayMode.value === 'heat') rebuild(false); else { buildLegend(); syncUrl(); } });
-
-function updateHeat() {
-  if (!heatLayer) return;
-  const pts = filteredPlaces().map(p => [p.lat, p.lng, weightOf(p)]);
-  map.removeLayer(heatLayer);
-  heatLayer = L.heatLayer(pts, currentOptions());
-  if (displayMode.value === 'heat') { heatLayer.addTo(map); setHeatOpacity(); }
-  syncUrlSoon();
-}
-radiusInput.addEventListener('input', updateHeat);
-blurInput.addEventListener('input', updateHeat);
-scaleInput.addEventListener('input', updateHeat);
-heatOpacity.addEventListener('input', () => { setHeatOpacity(); syncUrlSoon(); });
-eraSel.addEventListener('change', () => rebuild(false));
-
-let searchTimer = null;
-searchInput.addEventListener('input', () => {
-  clearTimeout(searchTimer);
-  searchTimer = setTimeout(() => rebuild(false), 150);
-});
-nearKmSel.addEventListener('change', () => {
-  if (nearCircle) { map.removeLayer(nearCircle); nearCircle = null; }
-  const km = Number(nearKmSel.value);
-  if (km && userLoc) {
-    nearCircle = L.circle([userLoc.lat, userLoc.lng], { radius: km * 1000,
-      color: '#1976d2', weight: 1.5, dashArray: '4 4', fillOpacity: 0.05 }).addTo(map);
-  }
-  rebuild(false);
-});
-
-$('locateBtn').addEventListener('click', () => {
-  if (!navigator.geolocation) { alert('Geolocation is not supported by this browser.'); return; }
-  $('locateBtn').disabled = true;
-  navigator.geolocation.getCurrentPosition(pos => {
-    userLoc = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-    if (userMarker) map.removeLayer(userMarker);
-    userMarker = L.circleMarker([userLoc.lat, userLoc.lng], {
-      radius: 8, fillColor: '#1976d2', color: '#fff', weight: 2, fillOpacity: 1
-    }).bindPopup('You are here').addTo(map);
-    map.setView([userLoc.lat, userLoc.lng], 8);
-    $('locateBtn').disabled = false;
-    nearKmSel.dispatchEvent(new Event('change'));
-  }, err => {
-    alert('Could not get your location: ' + err.message);
-    $('locateBtn').disabled = false;
-  }, { timeout: 10000 });
-});
-
-$('darkBtn').addEventListener('click', () => {
-  document.body.classList.toggle('dark');
-  syncUrl();
-});
-
-// ---------- Details panel (Wikipedia + Wikimedia Commons, no API key) ----------
-function renderDetails(p, info) {
-  const chips = p.categories.map(c =>
-    `<span class="chip" style="background:${catColors.get(c) || '#888'}">${escapeHtml(c)}</span>`).join('');
-  const note = p.note ? `<div class="popup-note">${escapeHtml(p.note)}</div>` : '';
-  let html = `<div class="popup-name" style="font-size:16px;padding-right:20px">${escapeHtml(p.name)}</div>${chips}${note}`;
-  const mapsUrl = safeUrl(p.url), srcUrl = safeUrl(p.source_url);
-  if (mapsUrl || srcUrl) {
-    html += `<div style="margin:8px 0">`;
-    if (mapsUrl) html += `<a href="${escapeHtml(mapsUrl)}" target="_blank" rel="noopener">Open in Google Maps ↗</a>`;
-    if (srcUrl) html += `${mapsUrl ? ' · ' : ''}<a href="${escapeHtml(srcUrl)}" target="_blank" rel="noopener">${escapeHtml(p.source_label || 'Source')} ↗</a>`;
-    html += `</div>`;
-  }
-
-  if (info.wiki) {
-    if (info.wiki.extract) html += `<div class="wiki-extract">${escapeHtml(info.wiki.extract)}</div>`;
-    const page = safeUrl(info.wiki.content_urls && info.wiki.content_urls.desktop.page);
-    if (page) html += `<a href="${escapeHtml(page)}" target="_blank" rel="noopener">Read on Wikipedia ↗</a>`;
-  }
-
-  // Google Maps photos take precedence; Wikipedia/Commons fill in otherwise.
-  const g = info.gphotos || [];
-  if (g.length) {
-    html += `<div class="legend-title" style="margin-top:14px">Photos</div><div class="photo-grid">`
-      + g.map(ph =>
-          `<figure class="google-photo"><a href="api/photo?ref=${encodeURIComponent(ph.ref)}&w=1600" target="_blank" rel="noopener">`
-          + `<img loading="lazy" src="api/photo?ref=${encodeURIComponent(ph.ref)}&w=500" alt=""></a>`
-          + '<figcaption class="photo-credit"></figcaption></figure>').join('')
-      + `</div>`;
-  } else if (info.photos.length) {
-    const wiki_photos = info.photos
-      .map(ph => ({ href: safeUrl(ph.page || ph.full), thumb: safeUrl(ph.thumb) }))
-      .filter(ph => ph.href && ph.thumb);
-    if (wiki_photos.length) {
-      html += `<div class="legend-title" style="margin-top:14px">Photos</div><div class="photo-grid">`
-        + wiki_photos.map(ph =>
-            `<a href="${escapeHtml(ph.href)}" target="_blank" rel="noopener"><img loading="lazy" src="${escapeHtml(ph.thumb)}" alt=""></a>`).join('')
-        + `</div><div class="photo-credit">Photos from Wikimedia Commons — click to view the file page.</div>`;
-    }
-  }
-  if (!info.wiki && !g.length && !info.photos.length) {
-    html += `<p style="color:#999">No Wikipedia article or photos found for “${escapeHtml(cleanName(p.name))}” — see the map below or the Google Maps link above.</p>`;
-  }
-  // Interactive Google Map of the exact spot (keyless embed). The Layers
-  // button on it switches to Satellite/3D; the marker pins the place.
-  html += `<div class="legend-title" style="margin-top:14px">Map view</div>`
-    + `<iframe class="map-embed" loading="lazy" allowfullscreen referrerpolicy="no-referrer-when-downgrade"`
-    + ` src="https://www.google.com/maps?q=${p.lat},${p.lng}&z=18&hl=en&output=embed"></iframe>`
-    + `<div class="photo-credit">Interactive Google Map — use the Layers button for Satellite view.</div>`;
-  $('detailsBody').innerHTML = html;
-  $('detailsBody').querySelectorAll('.google-photo .photo-credit').forEach((credit, index) => {
-    credit.append(SiteMedia.googlePhotoCredit(g[index].authors));
-  });
-}
-
-let detailRequest = 0;
-
-async function openDetails(p) {
-  const request = ++detailRequest;
-  $('detailsPanel').classList.add('open');
-  const chips = p.categories.map(c =>
-    `<span class="chip" style="background:${catColors.get(c) || '#888'}">${escapeHtml(c)}</span>`).join('');
-  $('detailsBody').innerHTML =
-    `<div class="popup-name" style="font-size:16px;padding-right:20px">${escapeHtml(p.name)}</div>${chips}`
-    + `<p style="color:#999">Loading details and photos…</p>`;
-
-  const info = await loadSiteMedia(p);
-  if (request === detailRequest) renderDetails(p, info);
-}
-
-$('detailsClose').addEventListener('click', () => $('detailsPanel').classList.remove('open'));
-document.addEventListener('keydown', e => { if (e.key === 'Escape') $('detailsPanel').classList.remove('open'); });
-
-// ---------- Load data ----------
-const dataFile = 'processed/all.json';
-
-// Era options come from eras.json (written by convert.py, in chronological
-// order). Fall back to keys found in the data itself, and hide the filter
-// entirely for old data files without eras.
-function buildEraOptions(eras) {
-  if (!eras.length) { eraSel.parentElement.style.display = 'none'; return; }
-  eras.forEach(e => {
-    const opt = document.createElement('option');
-    opt.value = e.key;
-    opt.textContent = e.label;
-    eraSel.appendChild(opt);
-  });
-  if ([...eraSel.options].some(o => o.value === urlState.era)) eraSel.value = urlState.era;
-}
-
-Promise.all([
-  fetch(dataFile, { cache: 'no-cache' }).then(r => {
-    if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    return r.json();
-  }),
-  fetch('processed/eras.json').then(r => r.ok ? r.json() : []).catch(() => []),
-])
-  .then(([data, eras]) => {
-    allPlaces = data.filter(p => Number.isFinite(p.lat) && Number.isFinite(p.lng));
-    catNames = [...new Set(allPlaces.flatMap(p => p.categories))].sort((a, b) => a.localeCompare(b));
-    catNames.forEach((c, i) => catColors.set(c, catColor(i)));
-
-    // URL state: restore categories, search, era and control values.
-    // Bulk OSM categories are default-off — they add tens of thousands of
-    // markers; enable them from the category panel when needed.
-    const nonBulk = catNames.filter(c => !c.startsWith('osm '));
-    defaultCats = new Set(nonBulk.length ? nonBulk : catNames);
-    const wanted = urlState.cats ? catNames.filter(c => urlState.cats.has(c)) : [...defaultCats];
-    (wanted.length ? wanted : catNames).forEach(c => selectedCats.add(c));
-    searchInput.value = urlState.q;
-    if (['markers', 'heat'].includes(urlState.mode)) displayMode.value = urlState.mode;
-    if (['uniform', 'crosslist'].includes(urlState.weight)) weightMode.value = urlState.weight;
-    [['r', radiusInput], ['b', blurInput], ['s', scaleInput], ['o', heatOpacity]].forEach(([k, el]) => {
-      if (urlState.sliders[k] !== null && !isNaN(Number(urlState.sliders[k]))) el.value = urlState.sliders[k];
-    });
-    if (!eras.length) {
-      const keys = [...new Set(allPlaces.flatMap(p => p.eras || []))];
-      eras = keys.map(k => ({ key: k, label: k }));
-    }
-    buildEraOptions(eras);
-
-    buildCatPanel();
-    rebuild(!urlState.view);
-  })
-  .catch(err => {
-    console.error('Failed to load data file', dataFile, err);
-    const info = L.control({ position: 'topright' });
-    info.onAdd = function () {
-      const el = L.DomUtil.create('div', 'legend');
-      el.innerHTML = `<strong>Error loading ${escapeHtml(dataFile)}</strong><br>
-        Serve this folder over HTTP, e.g.<br><code>python3 -m http.server 8000</code><br>then open
-        <code>http://localhost:8000/explorer.html</code>`;
-      return el;
-    };
-    info.addTo(map);
-  });
-</script>
+<script src="site-media.js?v=5"></script>
+<script src="site-post.js?v=5"></script>
+<script src="explorer-admin.js?v=2"></script>
+<script src="explorer-xatra.js?v=2"></script>
+<script src="favourites.js?v=1"></script>
+<script src="explorer.js?v=4"></script>
 </body>
 </html>

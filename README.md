@@ -230,27 +230,104 @@ See [Google's Place Photos documentation](https://developers.google.com/maps/doc
   The viewer opens Google Maps satellite imagery at the site's coordinates,
   requesting zoom level 21. The matched Google Places address, recorded details,
   sourced photos, and background appear when available. Use Previous and Next (or the arrow keys), or
-  select Randomize to shuffle the current list. A link such as
-  `viewer.html?list=favourite+stepwells` opens that list directly.
-- **`explorer.html`** — the explorer: category filter, era filter, heatmap or
-  clustered markers, cross-list heat weighting, name search, "near me" radius,
-  dark basemap. Clicking a marker opens a details panel with a Wikipedia
-  summary and photos from Wikimedia Commons (fetched live in the browser, no
-  API key; cached in localStorage).
+  select Randomize to shuffle the current list. The address bar tracks both the
+  list and the site, so copying the URL shares the site you're viewing. A
+  list-only link such as `viewer.html?list=favourite+stepwells` still opens the list.
+  **Lists** shows every membership for the site. On the local Python server,
+  use **Edit lists** to add or remove memberships and save them in
+  `site_memberships.json`. Sites removed from every list are available under
+  **Unlisted sites**. Publish membership edits by committing that file and
+  the rebuilt `processed/` data.
+- **`explorer.html`** — a terrain atlas with a searchable site list.
+  Filter by list, era, or distance and switch between clustered pins and a
+  heatmap. The basemap menu offers terrain, streets, and satellite imagery.
+  Terrain switches to street-level detail as you zoom in.
+  Select a site in the list or on the map for its sources, photos, and details.
+  The URL retains the filters, view, and basemap.
+
+### Atlas layers
+
+The Explorer reads `atlas.json`, an export generated with
+[Xatra](https://indike.org/xatra/) and
+[Natural Earth river data](https://www.naturalearthdata.com/downloads/50m-physical-vectors/50m-rivers-lake-centerlines/).
+The browser combines those layers with the current `processed/all.json` site
+records. The checked-in atlas works on GitHub Pages and the local server.
+Editing site lists does not require rebuilding the atlas.
+
+Choose **Xatra · Ancient nations** or **Xatra · Districts** in the basemap
+menu to draw srajma’s [historical regions](https://xatra.indike.org/nations_indic)
+or [districts of the subcontinent](https://xatra.indike.org/admin_india_2)
+beneath the Explorer’s markers and heatmap. Run `python3 serve.py` to use these
+two layers. The server loads the published Xatra exports on first use and keeps
+them in memory. GitHub Pages can still link to the original Xatra maps from
+the basemap menu.
+
+The geography filters follow the basemap. **Xatra · Ancient nations** filters
+by the historical regions in that map, and **Xatra · Districts** uses the
+administrative subdivisions shown in that map. On terrain, street, and satellite
+maps, use **Country** and the region and subdivision menus. Those maps use
+simplified [geoBoundaries gbOpen](https://www.geoboundaries.org/) polygons for
+Afghanistan, Bangladesh, Bhutan, India, Nepal, Pakistan, and Sri Lanka.
+Selections are remembered while switching basemaps and the shared URL stores
+the selection for the current map.
+The source URLs, dates, and licenses are in each
+country file in `admin-boundaries/`. Applicable Open Database License data
+remain available there under the [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+`build_admin_boundaries.py` regenerates the files from the source GeoJSON and
+metadata using Shapely 2.1+.
+
+To rebuild the geographic layers, use Python 3.12 or later.
+
+```bash
+python3 -m pip install xatra==2.16.0
+python3 build_atlas.py
+```
 
   The full UI state lives in the URL hash — selected categories, search, era,
   display mode, heat sliders, theme, and map view — so any view is a
   shareable link, e.g.
   `explorer.html#cats=forts+of+india,stepwells&era=late-medieval&mode=heat&v=7/17.4,78.5`.
 
+From either the Explorer's site details or the Site Viewer, choose **Draft an X
+post** to edit a short description of the site with a hashtag based on its list.
+The Site Viewer uses the list you're browsing, such as `#FavouriteStepwells`.
+The generated description omits links and addresses.
+Select up to four photos from the gallery. For Wikimedia Commons photos with
+a supported reuse license, download the image and use **Copy credit** for the
+attribution. For Google Maps photos, **Add Maps link to draft** adds a link to
+the place on Google Maps. **Post on X** opens X's composer with the edited text.
+Attach downloaded files with X's media button.
+
+## Private favourites
+
+Sign in with Google to create private lists and save sites from the map or the
+Site Viewer. Choose **My favourites** to open a list. It also appears in the
+Site Viewer list picker and the Explorer map filters. Browsing the public map
+and shared lists is available without an account. Review and edits to shared
+lists still use the local server.
+
+The web app uses Firebase Authentication and Cloud Firestore directly from the
+browser. `firebase-config.json` contains the public Firebase web configuration.
+`firestore.rules` restricts list access to the signed-in owner's UID. For a
+separate deployment, enable the Google provider, authorize its site domain in
+Firebase Authentication, and deploy `firestore.rules` to that Firebase project.
+
+To import earlier lists, sign in with the intended account and select **Import
+favourites** in **My favourites**. A `heritage-explorer-favourites-v1` JSON
+export stores the list names and site IDs. Reimporting it adds missing sites
+without duplicating existing memberships. Keep the export outside the public
+repository. Previously published files and Git history may still include the
+old public memberships.
+
 ## Discovering and reviewing new sites
 
-Run `python3 serve.py` from this directory and open **Discover and review sites**
+The discovery and review tools appear only on the local deployment. Run
+`python3 serve.py` from this directory and open **Discover and review sites**
 on the home page. The review page uses the local Python server. The public map
 can still be served as static files.
 
 - The server scans the OpenStreetMap, Wikidata and other datasets already in
-  `external/` against all 30 curated lists at startup. Use **Scan saved
+  `external/` against the shared curated lists at startup. Use **Scan saved
   sources** to rerun the scan after updating those datasets. The list selector shows
   how many candidates are available for each list.
 - **Search Wikipedia** pulls another page of geocoded articles for the selected
@@ -259,6 +336,41 @@ can still be served as static files.
   Saved sources and earlier search results remain available. To refresh the
   saved OpenStreetMap or Wikidata data first, use their existing commands in
   [External sources](#external-sources-asi-state-boards-wikidata).
+- **Search Google Maps** uses Places API (New) to look for sites for the
+  selected list or all lists. The **Show** filter switches between Google
+  matches and the full review queue. Google search results are kept in the
+  running review session. Search the same area again to fetch another page.
+- Paste a Google Maps place URL or short **Share** link into **Google Maps
+  link**, then select **Look up site**. The card shows the site's map, photos,
+  Google Places details, and any matched Wikipedia or OpenStreetMap information.
+  Review it before adding a pin or saving its Google Maps link to your lists.
+  Short Share links use the Google Maps Experience agent tools API
+  (`mapstools.googleapis.com`) when enabled for the project's API key.
+  The review server can also follow a standard Google Maps redirect.
+- Enter decimal coordinates such as `27.17953, 78.02111` and select
+  **Look up coordinates** to search Google Maps and OpenStreetMap within
+  250 metres. Choose a match to see its source details, satellite view, and
+  available Wikipedia context and photos. The lookup shows up to five named
+  sites, sorted by distance, and can work with either source on its own.
+  When the live OpenStreetMap lookup fails, it also checks the saved imports.
+  Choose **Add a site manually** in the **Nearby site** menu to enter a
+  different site at those coordinates. If there are no matches, the form opens
+  directly. Enter the site name, add optional notes and a source link, and
+  select one or more lists to save a new map pin.
+- To search a specific phrase, enter it in **Google Maps search** and choose
+  **Find random sites**. Include the area in the phrase, for example `old Hindu
+  temples in India`. A search shows up to five randomly selected candidates.
+  Repeat the query to draw another sample from the remaining candidates.
+- Review cards look for photos from Google Maps and Wikimedia as they come
+  into view. For a Google-only candidate, the form prefills the name and
+  coordinates from Google Maps. You can save a pin with those details and add
+  an optional independent source link. **Find on OpenStreetMap** looks for a nearby
+  named match and can fill in the details from that source.
+  A matching Wikipedia article can also fill in the details. The Google Place
+  ID is kept to link to the marker and request its photos.
+  If you only have a Google Maps result, **Save a link without coordinates**
+  adds it to the selected lists in the Site Viewer. It becomes a clickable
+  Google Maps link with an optional label you enter.
 - Discovery requires a specific building, complex, or mapped site. It filters
   out town and city pins even when the source article mentions a monument nearby.
   An archaeological excavation or ruin can qualify when the source identifies

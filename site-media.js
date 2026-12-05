@@ -78,7 +78,8 @@ async function wikiSummary(q, lat, lng, preferred, request) {
 
   async function summary(title) {
     const data = await request(wikiApi({
-      action: 'query', prop: 'extracts|pageimages|pageprops|info', ppprop: 'disambiguation',
+      action: 'query', prop: 'extracts|pageimages|pageprops|info|coordinates', ppprop: 'disambiguation',
+      coprimary: 'primary', coprop: 'type',
       exintro: '1', explaintext: '1', exsentences: '3', piprop: 'name|thumbnail',
       pithumbsize: '700', inprop: 'url', redirects: '1', titles: title, formatversion: '2',
     })).catch(() => null);
@@ -87,6 +88,7 @@ async function wikiSummary(q, lat, lng, preferred, request) {
         || (!page.extract && !page.thumbnail)) return null;
     return {
       title: page.title, extract: page.extract, thumbnail: page.thumbnail, pageimage: page.pageimage,
+      point: page.coordinates?.[0],
       content_urls: { desktop: { page: page.fullurl } },
     };
   }
@@ -162,8 +164,8 @@ async function fetchCoords(titles, request) {
 const PHOTO_FILE = /\.(jpe?g|png|webp)$/i;
 const NON_PHOTO = /(?:logo|icon|symbol|seal|flag|locator map|location map|map of)/i;
 const imageProps = {
-  prop: 'imageinfo', iiprop: 'url|extmetadata',
-  iiextmetadatafilter: 'Artist|LicenseShortName', iiurlwidth: '640',
+  prop: 'imageinfo', iiprop: 'url|size|extmetadata',
+  iiextmetadatafilter: 'Artist|Attribution|LicenseShortName|LicenseUrl', iiurlwidth: '640',
 };
 
 function safeText(html) {
@@ -179,9 +181,12 @@ function imageRecords(data) {
       name: page.title.replace(/^File:/, '').replace(/\.[a-z0-9]+$/i, '').replaceAll('_', ' '),
       thumb: image.thumburl || image.url,
       full: image.url,
+      size: image.size,
       page: image.descriptionurl,
       artist: safeText(image.extmetadata?.Artist?.value),
+      attribution: safeText(image.extmetadata?.Attribution?.value),
       license: safeText(image.extmetadata?.LicenseShortName?.value),
+      licenseUrl: image.extmetadata?.LicenseUrl?.value,
     }];
   });
 }
@@ -207,7 +212,7 @@ async function commonsPhotos(q, request) {
 
 // Key by coordinates and identifier as well as name so similarly named sites share no photos.
 const detailsCache = new Map();
-const CACHE_VERSION = 'he-site-media-wiki-2:';
+const CACHE_VERSION = 'he-site-media-wiki-4:';
 function cacheGet(key) {
   if (detailsCache.has(key)) return detailsCache.get(key);
   try { return JSON.parse(localStorage.getItem(CACHE_VERSION + key)); } catch { return null; }
@@ -260,15 +265,17 @@ function googlePhotoCredit(authors = []) {
   return credit;
 }
 
-async function loadSiteMedia(site, signal, { includeBoth = false, includeAddress = false, includeNearby = false } = {}) {
+async function loadSiteMedia(site, signal, {
+  includeBoth = false, includeAddress = false, includeNearby = false, cacheWikimedia = true, googleInfo,
+} = {}) {
   const query = cleanName(site.name);
-  const pid = site.pid || site.url?.match(/1s(0x[0-9a-fA-F]+:0x[0-9a-fA-F]+)/)?.[1];
+  const pid = site.google_place_id || site.pid || site.place_id || site.url?.match(/1s(0x[0-9a-fA-F]+:0x[0-9a-fA-F]+)/)?.[1];
   const key = JSON.stringify([site.ext_id || pid, site.lat, site.lng, query, site.source_url]);
-  const cached = cacheGet(key);
+  const cached = cacheWikimedia ? cacheGet(key) : null;
   const request = url => readJson(url, signal);
   const [wiki, google] = await Promise.all([
     cached?.wiki || wikiSummary(query, site.lat, site.lng, preferredArticle(site.source_url), request).catch(() => null),
-    googlePlace(site, pid, signal, includeAddress, includeNearby),
+    googleInfo || googlePlace(site, pid, signal, includeAddress, includeNearby),
   ]);
   const gphotos = (google.photos || []).slice(0, 8);
   let photos = cached?.photos || null;
@@ -287,9 +294,36 @@ async function loadSiteMedia(site, signal, { includeBoth = false, includeAddress
           : wiki.content_urls.desktop.page }];
     }
   }
-  if (!signal?.aborted && (wiki || photos?.length)) cacheSet(key, { wiki, photos });
+  if (cacheWikimedia && !signal?.aborted && (wiki || photos?.length)) cacheSet(key, { wiki, photos });
   return { wiki, photos: photos || [], gphotos, address: google.address || '', nearby: google.nearby };
 }
 
-return { cleanName, distKm, loadSiteMedia, googlePhotoCredit };
+function galleryPhotos(site, info) {
+  const imageUrl = url => /^https?:\/\//i.test(url || '') ? url : '';
+  const siteName = site.name?.trim() || 'Unnamed site';
+  let mapsSource = imageUrl(info.nearby?.source_url);
+  if (!info.nearby && Number.isFinite(site.lat) && Number.isFinite(site.lng)) {
+    const params = new URLSearchParams({ api: '1', query: site.lat + ',' + site.lng });
+    mapsSource = 'https://www.google.com/maps/search/?' + params;
+  }
+  const google = (info.gphotos || []).map((photo, index) => {
+    const ref = encodeURIComponent(photo.ref);
+    return {
+      id: photo.ref,
+      name: (info.nearby?.name || siteName) + ' · Google Maps photo ' + (index + 1),
+      google: true, authors: photo.authors, nearby: info.nearby, source: mapsSource,
+      thumb: 'api/photo?ref=' + ref + '&w=650',
+      full: 'api/photo?ref=' + ref + '&w=1600',
+    };
+  });
+  const wiki = (info.photos || []).map(photo => ({
+    ...photo,
+    id: photo.full || photo.thumb,
+    name: photo.name || siteName,
+    thumb: imageUrl(photo.thumb), full: imageUrl(photo.full), page: imageUrl(photo.page),
+  })).filter(photo => photo.thumb && (photo.page || photo.full));
+  return [...google, ...wiki];
+}
+
+return { cleanName, distKm, loadSiteMedia, googlePhotoCredit, galleryPhotos };
 })();

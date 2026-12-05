@@ -64,19 +64,6 @@
       "url": "https://www.google.com/maps?q=12.9482335,77.5630041"
     }
   },
-  "a4a38d4af1c61e3bfdd53a96": {
-    "category": "favourite stepwells",
-    "record": {
-      "name": "Ra Khengar Vav",
-      "lat": 21.4917454,
-      "lng": 70.3833079,
-      "note": "stepwell in Gujarat, India",
-      "ext_id": "Q60560612",
-      "source_label": "Wikipedia",
-      "source_url": "https://en.wikipedia.org/wiki/Ra_Khengar_Vav",
-      "url": "https://www.google.com/maps?q=21.4917454,70.3833079"
-    }
-  },
   "04f849aa0c97d7384f6d6653": {
     "category": "stepwells",
     "record": {
@@ -489,22 +476,6 @@
     },
     "site_id": "928aa09e4e7f7d430ea24858"
   },
-  "18932abefa799d8bb1511926": {
-    "category": "favourite hindu temples",
-    "record": {
-      "name": "Shri Mahaveerji Main temple",
-      "lat": 26.6959129,
-      "lng": 76.9109705,
-      "note": "",
-      "tags": "historic=archaeological_site",
-      "eras": [],
-      "ext_id": "osm/way/169516705",
-      "source_label": "OpenStreetMap",
-      "source_url": "https://www.openstreetmap.org/way/169516705",
-      "url": "https://www.google.com/maps?q=26.6959129,76.9109705"
-    },
-    "site_id": "928aa09e4e7f7d430ea24858"
-  },
   "767524fbc7da506387f9e9e3": {
     "category": "old hindu temples",
     "record": {
@@ -536,5 +507,1117 @@
       "url": "https://www.google.com/maps?q=21.9260148,82.0855643"
     },
     "site_id": "ae73724c46975ea2971964c3"
+  },
+  "b082face3e7238bd428a3027": {
+    "category": "hindu temple ruins",
+    "record": {
+      "name": "Submerged Brick Temple",
+      "lat": 33.185174,
+      "lng": 73.776317,
+      "source_url": "https://www.openstreetmap.org/#map=12/33.1845/73.7349",
+      "source_label": "www.openstreetmap.org",
+      "google_place_id": "ChIJRVurwP_pHzkRRce3iQSxniY",
+      "url": "https://www.google.com/maps/search/?api=1&query=33.185174%2C73.776317&query_place_id=ChIJRVurwP_pHzkRRce3iQSxniY"
+    },
+    "site_id": "2fc670339f03adc873a31775"
+  },
+  "fbb60ff7c188572db1e420f4": {
+    "category": "old hindu temples",
+    "record": {
+      "name": "Submerged Brick Temple",
+      "lat": 33.185174,
+      "lng": 73.776317,
+      "source_url": "https://www.openstreetmap.org/#map=12/33.1845/73.7349",
+      "source_label": "www.openstreetmap.org",
+      "google_place_id": "ChIJRVurwP_pHzkRRce3iQSxniY",
+      "url": "https://www.google.com/maps/search/?api=1&query=33.185174%2C73.776317&query_place_id=ChIJRVurwP_pHzkRRce3iQSxniY"
+    },
+    "site_id": "2fc670339f03adc873a31775"
+  },
+  "56e2e842ae8f35145d7d1af7": {
+    "category": "old hindu temples",
+    "record": {
+      "name": "Choondal Parappuram Maha vishnu Temple",
+      "lat": 10.6261206,
+      "lng": 76.0991967,
+      "note": "",
+      "tags": "historic=archaeological_site",
+      "eras": [],
+      "ext_id": "osm/node/6200701630",
+      "source_label": "OpenStreetMap",
+      "source_url": "https://www.openstreetmap.org/node/6200701630",
+      "url": "https://www.google.com/maps?q=10.6261206,76.0991967"
+    },
+    "site_id": "8e214802749dfa9e39f9df66"
+  },
+  "c45b9b3b87dd015e9c4db18f": {
+    "category": "old hindu temples",
+    "record": {
+      "name": "Shiva Temple",
+      "lat": 15.3439153,
+      "lng": 76.4763827,
+      "note": "",
+      "tags": "archaeological_site=temple; historic=archaeological_site",
+      "eras": [],
+      "ext_id": "osm/way/657838093",
+      "source_label": "OpenStreetMap",
+      "source_url": "https://www.openstreetmap.org/way/657838093",
+      "url": "https://www.google.com/maps?q=15.3439153,76.4763827"
+    },
+    "site_id": "bb6d369f41c8219ed4fdf7af"
+  },
+  "42f58c73b5f31b3619a808b6": {
+    "category": "hindu temple ruins",
+    "record": {
+      "name": "Shiva Temple",
+      "lat": 15.3439153,
+      "lng": 76.4763827,
+      "note": "",
+      "tags": "archaeological_site=temple; historic=archaeological_site",
+      "eras": [],
+      "ext_id": "osm/way/657838093",
+      "source_label": "OpenStreetMap",
+      "source_url": "https://www.openstreetmap.org/way/657838093",
+      "url": "https://www.google.com/maps?q=15.3439153,76.4763827"
+    },
+    "site_id": "bb6d369f41c8219ed4fdf7af"
+  },
+  "6090db7074045acbdf766757": {
+    "category": "old hindu temples",
+    "record": {
+      "name": "Shivalaya Temple",
+      "lat": 15.3373491,
+      "lng": 76.4711853,
+      "note": "",
+      "tags": "archaeological_site=temple; historic=archaeological_site",
+      "eras": [],
+      "ext_id": "osm/way/657845271",
+      "source_label": "OpenStreetMap",
+      "source_url": "https://www.openstreetmap.org/way/657845271",
+      "url": "https://www.google.com/maps?q=15.3373491,76.4711853"
+    },
+    "site_id": "3b302f1ca48de403665bb593"
+  },
+  "a56d3d9a7abc82b459de34a6": {
+    "category": "hindu temple ruins",
+    "record": {
+      "name": "Shivalaya Temple",
+      "lat": 15.3373491,
+      "lng": 76.4711853,
+      "note": "",
+      "tags": "archaeological_site=temple; historic=archaeological_site",
+      "eras": [],
+      "ext_id": "osm/way/657845271",
+      "source_label": "OpenStreetMap",
+      "source_url": "https://www.openstreetmap.org/way/657845271",
+      "url": "https://www.google.com/maps?q=15.3373491,76.4711853"
+    },
+    "site_id": "3b302f1ca48de403665bb593"
+  },
+  "d6283cf451cd789c1e26fe84": {
+    "category": "old hindu temples",
+    "record": {
+      "name": "Churakarna Mahadev Group of Temples",
+      "lat": 29.8330915,
+      "lng": 79.2845853,
+      "note": "",
+      "tags": "historic=archaeological_site",
+      "eras": [],
+      "ext_id": "osm/way/1176877934",
+      "source_label": "OpenStreetMap",
+      "source_url": "https://www.openstreetmap.org/way/1176877934",
+      "url": "https://www.google.com/maps?q=29.8330915,79.2845853"
+    },
+    "site_id": "f545758b1f06e1cc2b5e55a5"
+  },
+  "fb704acb60d5c83239143d24": {
+    "category": "old hindu temples",
+    "record": {
+      "name": "Tiruneelakandar Temple",
+      "lat": 8.7419296,
+      "lng": 77.4668003,
+      "note": "",
+      "tags": "archaeological_site=temple; historic=archaeological_site",
+      "eras": [],
+      "ext_id": "osm/way/1309207564",
+      "source_label": "OpenStreetMap",
+      "source_url": "https://www.openstreetmap.org/way/1309207564",
+      "url": "https://www.google.com/maps?q=8.7419296,77.4668003"
+    },
+    "site_id": "399e8bb8bcfe9e610d9c63e5"
+  },
+  "9983fc3548d52e6bb50ec929": {
+    "category": "hindu temple ruins",
+    "record": {
+      "name": "Tiruneelakandar Temple",
+      "lat": 8.7419296,
+      "lng": 77.4668003,
+      "note": "",
+      "tags": "archaeological_site=temple; historic=archaeological_site",
+      "eras": [],
+      "ext_id": "osm/way/1309207564",
+      "source_label": "OpenStreetMap",
+      "source_url": "https://www.openstreetmap.org/way/1309207564",
+      "url": "https://www.google.com/maps?q=8.7419296,77.4668003"
+    },
+    "site_id": "399e8bb8bcfe9e610d9c63e5"
+  },
+  "8834e2bbc25b1b71a11ef835": {
+    "category": "old hindu temples",
+    "record": {
+      "name": "Vanibadreshwara temple",
+      "lat": 15.4064169,
+      "lng": 76.4877668,
+      "note": "",
+      "tags": "historic=archaeological_site",
+      "eras": [],
+      "ext_id": "osm/node/2115400687",
+      "source_label": "OpenStreetMap",
+      "source_url": "https://www.openstreetmap.org/node/2115400687",
+      "url": "https://www.google.com/maps?q=15.4064169,76.4877668"
+    },
+    "site_id": "b5f19c38785011264fd18c45"
+  },
+  "2b0fb5eb9b934f02d1c5db80": {
+    "category": "old hindu temples",
+    "record": {
+      "name": "Varadaraja Perumal Temple,Thirubhuvani",
+      "lat": 11.9275701,
+      "lng": 79.6475943,
+      "note": "",
+      "tags": "historic=archaeological_site",
+      "eras": [],
+      "ext_id": "osm/node/2150467379",
+      "source_label": "OpenStreetMap",
+      "source_url": "https://www.openstreetmap.org/node/2150467379",
+      "url": "https://www.google.com/maps?q=11.9275701,79.6475943"
+    },
+    "site_id": "b020acff2ae1e3ac2ddd61ff"
+  },
+  "c5fdbc2e439c4353d286f440": {
+    "category": "old hindu temples",
+    "record": {
+      "name": "Shiva Temple, 1500 years old",
+      "lat": 11.0844709,
+      "lng": 76.9397289,
+      "note": "",
+      "tags": "",
+      "eras": [],
+      "ext_id": "osm/node/247177691",
+      "source_label": "OpenStreetMap",
+      "source_url": "https://www.openstreetmap.org/node/247177691",
+      "url": "https://www.google.com/maps?q=11.0844709,76.9397289"
+    },
+    "site_id": "d9a29c83bb59e60589b7eed9"
+  },
+  "755b1c4b79b181ee99fbc0d3": {
+    "category": "old hindu temples",
+    "record": {
+      "name": "Somavarada hebbagilu",
+      "lat": 15.3192644,
+      "lng": 76.477716,
+      "note": "",
+      "tags": "historic=monument",
+      "eras": [],
+      "ext_id": "osm/node/1668645418",
+      "source_label": "OpenStreetMap",
+      "source_url": "https://www.openstreetmap.org/node/1668645418",
+      "url": "https://www.google.com/maps?q=15.3192644,76.477716"
+    },
+    "site_id": "98498a63ec936e85c8028572"
+  },
+  "0f8ad32f554383a7c359a355": {
+    "category": "old hindu temples",
+    "record": {
+      "name": "Vaishnava temple",
+      "lat": 15.3209507,
+      "lng": 76.4743294,
+      "note": "",
+      "tags": "historic=monument",
+      "eras": [],
+      "ext_id": "osm/node/1668645422",
+      "source_label": "OpenStreetMap",
+      "source_url": "https://www.openstreetmap.org/node/1668645422",
+      "url": "https://www.google.com/maps?q=15.3209507,76.4743294"
+    },
+    "site_id": "2a13cd15d3db47e83e8c171b"
+  },
+  "a2728ba59bc3379eeaf30a5c": {
+    "category": "old hindu temples",
+    "record": {
+      "name": "Ancient Vishnu Mandir",
+      "lat": 19.9941925,
+      "lng": 79.417867,
+      "note": "",
+      "tags": "",
+      "eras": [],
+      "ext_id": "osm/node/6955417387",
+      "source_label": "OpenStreetMap",
+      "source_url": "https://www.openstreetmap.org/node/6955417387",
+      "url": "https://www.google.com/maps?q=19.9941925,79.417867"
+    },
+    "site_id": "cf14e41a78412b58dcb241e0"
+  },
+  "823fa0c83dab9b02f9b76902": {
+    "category": "hindu temple ruins",
+    "record": {
+      "name": "Ancient Vishnu Mandir",
+      "lat": 19.9941925,
+      "lng": 79.417867,
+      "note": "",
+      "tags": "",
+      "eras": [],
+      "ext_id": "osm/node/6955417387",
+      "source_label": "OpenStreetMap",
+      "source_url": "https://www.openstreetmap.org/node/6955417387",
+      "url": "https://www.google.com/maps?q=19.9941925,79.417867"
+    },
+    "site_id": "cf14e41a78412b58dcb241e0"
+  },
+  "9e0adb0c4b6cfb798c9caefb": {
+    "category": "hindu temple ruins",
+    "record": {
+      "name": "Manneera Temple",
+      "lat": 9.2050668,
+      "lng": 77.0101724,
+      "note": "",
+      "tags": "historic=ruins",
+      "eras": [],
+      "ext_id": "osm/node/3893796176",
+      "source_label": "OpenStreetMap",
+      "source_url": "https://www.openstreetmap.org/node/3893796176",
+      "url": "https://www.google.com/maps?q=9.2050668,77.0101724"
+    },
+    "site_id": "8d5c12d96f467e7d5b91d843"
+  },
+  "8b127a4f0e2385b4809e116d": {
+    "category": "old hindu temples",
+    "record": {
+      "name": "Manneera Temple",
+      "lat": 9.2050668,
+      "lng": 77.0101724,
+      "note": "",
+      "tags": "historic=ruins",
+      "eras": [],
+      "ext_id": "osm/node/3893796176",
+      "source_label": "OpenStreetMap",
+      "source_url": "https://www.openstreetmap.org/node/3893796176",
+      "url": "https://www.google.com/maps?q=9.2050668,77.0101724"
+    },
+    "site_id": "8d5c12d96f467e7d5b91d843"
+  },
+  "3e82be018cd60c81bfc8f4db": {
+    "category": "archaeological sites",
+    "record": {
+      "name": "Excavated remains and buddhist vihara and temple, pallananesvaram",
+      "lat": 11.1475,
+      "lng": 79.830555555,
+      "note": "Mayiladuthurai district",
+      "tags": "",
+      "eras": [],
+      "ext_id": "Q97481494",
+      "source_label": "Wikidata",
+      "source_url": "http://www.wikidata.org/entity/Q97481494",
+      "url": "https://www.google.com/maps?q=11.1475,79.830555555"
+    },
+    "site_id": "91ccb9b69d437ab4cbf281a9"
+  },
+  "dac3f81e7f7b7bcb3a173b4f": {
+    "category": "buddhist sites in india",
+    "record": {
+      "name": "Excavated remains and buddhist vihara and temple, pallananesvaram",
+      "lat": 11.1475,
+      "lng": 79.830555555,
+      "note": "Mayiladuthurai district",
+      "tags": "",
+      "eras": [],
+      "ext_id": "Q97481494",
+      "source_label": "Wikidata",
+      "source_url": "http://www.wikidata.org/entity/Q97481494",
+      "url": "https://www.google.com/maps?q=11.1475,79.830555555"
+    },
+    "site_id": "91ccb9b69d437ab4cbf281a9"
+  },
+  "4ac0384125f3ec3bbc0fdc14": {
+    "category": "hindu temple ruins",
+    "record": {
+      "name": "Excavated remains and buddhist vihara and temple, pallananesvaram",
+      "lat": 11.1475,
+      "lng": 79.830555555,
+      "note": "Mayiladuthurai district",
+      "tags": "",
+      "eras": [],
+      "ext_id": "Q97481494",
+      "source_label": "Wikidata",
+      "source_url": "http://www.wikidata.org/entity/Q97481494",
+      "url": "https://www.google.com/maps?q=11.1475,79.830555555"
+    },
+    "site_id": "91ccb9b69d437ab4cbf281a9"
+  },
+  "2532ea1463750c64025979a4": {
+    "category": "hindu temple ruins",
+    "record": {
+      "name": "Jain Idols And Remains Of The Jain Temple",
+      "lat": 10.61744213,
+      "lng": 78.763056912,
+      "note": "Pudukkottai district",
+      "tags": "",
+      "eras": [],
+      "ext_id": "Q97480380",
+      "source_label": "Wikidata",
+      "source_url": "http://www.wikidata.org/entity/Q97480380",
+      "url": "https://www.google.com/maps?q=10.61744213,78.763056912"
+    },
+    "site_id": "774f671a272cda002e6bee38"
+  },
+  "50f825f3a6f00c4d4fc3bb45": {
+    "category": "old hindu temples",
+    "record": {
+      "name": "Jain Idols And Remains Of The Jain Temple",
+      "lat": 10.61744213,
+      "lng": 78.763056912,
+      "note": "Pudukkottai district",
+      "tags": "",
+      "eras": [],
+      "ext_id": "Q97480380",
+      "source_label": "Wikidata",
+      "source_url": "http://www.wikidata.org/entity/Q97480380",
+      "url": "https://www.google.com/maps?q=10.61744213,78.763056912"
+    },
+    "site_id": "774f671a272cda002e6bee38"
+  },
+  "775f4a010eaf3124185723e1": {
+    "category": "hindu temple ruins",
+    "record": {
+      "name": "The old remains of two temples immediately outside Padampur to the north & the south of Ganeshpur",
+      "lat": 21.356825,
+      "lng": 80.39310556,
+      "note": "Gondia district",
+      "tags": "",
+      "eras": [],
+      "ext_id": "Q97147864",
+      "source_label": "Wikidata",
+      "source_url": "http://www.wikidata.org/entity/Q97147864",
+      "url": "https://www.google.com/maps?q=21.356825,80.39310556"
+    },
+    "site_id": "22a272cedf72b2b80cafd5c8"
+  },
+  "8612b346ba6ee9d9d05f9ca9": {
+    "category": "old hindu temples",
+    "record": {
+      "name": "Tirupanaiyur Soundareshwarar Temple",
+      "lat": 10.8646525,
+      "lng": 79.6573475,
+      "note": "",
+      "tags": "heritage=yes",
+      "eras": [],
+      "ext_id": "Q7564831",
+      "source_label": "Wikipedia",
+      "source_url": "https://en.wikipedia.org/wiki/Soundareswararswamy%20Temple%2C%20Thiruppanaiyur",
+      "url": "https://www.google.com/maps?q=10.8646525,79.6573475"
+    },
+    "site_id": "bcc084e1d74975c6572e8952"
+  },
+  "c8d04504840356db7ea67b7b": {
+    "category": "old hindu temples",
+    "record": {
+      "name": "Ancient Temple-4",
+      "lat": 24.492777777,
+      "lng": 74.890277777,
+      "note": "Neemuch district",
+      "tags": "",
+      "eras": [],
+      "ext_id": "Q97101326",
+      "source_label": "Wikidata",
+      "source_url": "http://www.wikidata.org/entity/Q97101326",
+      "url": "https://www.google.com/maps?q=24.492777777,74.890277777"
+    },
+    "site_id": "f57eaef5947ecf0a7346ecad"
+  },
+  "4225440fd9706cfe68b2bbb2": {
+    "category": "hindu temple ruins",
+    "record": {
+      "name": "Ancient Temple-4",
+      "lat": 24.492777777,
+      "lng": 74.890277777,
+      "note": "Neemuch district",
+      "tags": "",
+      "eras": [],
+      "ext_id": "Q97101326",
+      "source_label": "Wikidata",
+      "source_url": "http://www.wikidata.org/entity/Q97101326",
+      "url": "https://www.google.com/maps?q=24.492777777,74.890277777"
+    },
+    "site_id": "f57eaef5947ecf0a7346ecad"
+  },
+  "d3ef891d8d5773b482ea75d2": {
+    "category": "old hindu temples",
+    "record": {
+      "name": "Ancient temple",
+      "lat": 24.551944444,
+      "lng": 82.755555555,
+      "note": "Singrauli district",
+      "tags": "",
+      "eras": [],
+      "ext_id": "Q97101433",
+      "source_label": "Wikidata",
+      "source_url": "http://www.wikidata.org/entity/Q97101433",
+      "url": "https://www.google.com/maps?q=24.551944444,82.755555555"
+    },
+    "site_id": "86cc456b94640e217c1a3fd7"
+  },
+  "4bcb030948b67b3af0d86a5f": {
+    "category": "old hindu temples",
+    "record": {
+      "name": "Ancient Temple",
+      "lat": 24.590555555,
+      "lng": 74.814166666,
+      "note": "Neemuch district",
+      "tags": "",
+      "eras": [],
+      "ext_id": "Q97101223",
+      "source_label": "Wikidata",
+      "source_url": "http://www.wikidata.org/entity/Q97101223",
+      "url": "https://www.google.com/maps?q=24.590555555,74.814166666"
+    },
+    "site_id": "34fd8892df422b20c965e687"
+  },
+  "2c4dbc857cdcc9a5ffa16e1a": {
+    "category": "hindu temple ruins",
+    "record": {
+      "name": "Ancient Temple",
+      "lat": 24.590555555,
+      "lng": 74.814166666,
+      "note": "Neemuch district",
+      "tags": "",
+      "eras": [],
+      "ext_id": "Q97101223",
+      "source_label": "Wikidata",
+      "source_url": "http://www.wikidata.org/entity/Q97101223",
+      "url": "https://www.google.com/maps?q=24.590555555,74.814166666"
+    },
+    "site_id": "34fd8892df422b20c965e687"
+  },
+  "69382595018c5da7b02c6a33": {
+    "category": "forts of india",
+    "record": {
+      "name": "Ramullakota Temple",
+      "lat": 15.2393365,
+      "lng": 77.9457825,
+      "note": "",
+      "tags": "historic=fort",
+      "eras": [],
+      "ext_id": "osm/way/829085381",
+      "source_label": "OpenStreetMap",
+      "source_url": "https://www.openstreetmap.org/way/829085381",
+      "url": "https://www.google.com/maps?q=15.2393365,77.9457825"
+    },
+    "site_id": "c52807b24810a70f9edc184c"
+  },
+  "75fc32c05307c08834bd8608": {
+    "category": "old hindu temples",
+    "record": {
+      "name": "Ramullakota Temple",
+      "lat": 15.2393365,
+      "lng": 77.9457825,
+      "note": "",
+      "tags": "historic=fort",
+      "eras": [],
+      "ext_id": "osm/way/829085381",
+      "source_label": "OpenStreetMap",
+      "source_url": "https://www.openstreetmap.org/way/829085381",
+      "url": "https://www.google.com/maps?q=15.2393365,77.9457825"
+    },
+    "site_id": "c52807b24810a70f9edc184c"
+  },
+  "35d3ac213915bf356276bd6d": {
+    "category": "cave temples",
+    "record": {
+      "name": "Cave Temple",
+      "lat": 9.6226813,
+      "lng": 77.7175321,
+      "note": "",
+      "tags": "historic=archaeological_site",
+      "eras": [],
+      "ext_id": "osm/way/1309211046",
+      "source_label": "OpenStreetMap",
+      "source_url": "https://www.openstreetmap.org/way/1309211046",
+      "url": "https://www.google.com/maps?q=9.6226813,77.7175321"
+    },
+    "site_id": "02dab7bbc0ac0ca2bf296217"
+  },
+  "a04d925a2a3a94c1f2b418f6": {
+    "category": "old hindu temples",
+    "record": {
+      "name": "Cave Temple",
+      "lat": 9.6226813,
+      "lng": 77.7175321,
+      "note": "",
+      "tags": "historic=archaeological_site",
+      "eras": [],
+      "ext_id": "osm/way/1309211046",
+      "source_label": "OpenStreetMap",
+      "source_url": "https://www.openstreetmap.org/way/1309211046",
+      "url": "https://www.google.com/maps?q=9.6226813,77.7175321"
+    },
+    "site_id": "02dab7bbc0ac0ca2bf296217"
+  },
+  "7d8281a169c41eb9a9dbb357": {
+    "category": "old hindu temples",
+    "record": {
+      "name": "Sri Kasi Vishwanathar Temple",
+      "lat": 12.9568231,
+      "lng": 77.6188771,
+      "note": "",
+      "tags": "historic=yes; start_date=1887",
+      "eras": [],
+      "ext_id": "osm/node/4548858192",
+      "source_label": "OpenStreetMap",
+      "source_url": "https://www.openstreetmap.org/node/4548858192",
+      "url": "https://www.google.com/maps?q=12.9568231,77.6188771"
+    },
+    "site_id": "a635d774bf6a41f0530ad2ec"
+  },
+  "44dd7e7a8e38e1f00d940d0d": {
+    "category": "stepwells",
+    "record": {
+      "name": "Baori on the Ajmer-Jaipur Road",
+      "lat": 26.49884084,
+      "lng": 74.67636118,
+      "note": "Ajmer district",
+      "tags": "",
+      "eras": [],
+      "ext_id": "Q97459261",
+      "source_label": "Wikidata",
+      "source_url": "http://www.wikidata.org/entity/Q97459261",
+      "url": "https://www.google.com/maps?q=26.49884084,74.67636118"
+    },
+    "site_id": "9c9b0a761e104f26441b046d"
+  },
+  "1e8d9da913aea5f468a7675a": {
+    "category": "old hindu temples",
+    "record": {
+      "name": "Bihari Ji Temple",
+      "lat": 25.550245181598505,
+      "lng": 84.15256699711513,
+      "source_url": "https://hi.wikipedia.org/wiki/%E0%A4%9A%E0%A4%BF%E0%A4%A4%E0%A5%8D%E0%A4%B0:Bihari_ji_Ka_Mandir.jpg",
+      "source_label": "hi.wikipedia.org",
+      "google_place_id": "ChIJfViOFoN4kjkRi97Y64Tb9m4",
+      "url": "https://www.google.com/maps/search/?api=1&query=25.550245181598505%2C84.15256699711513&query_place_id=ChIJfViOFoN4kjkRi97Y64Tb9m4"
+    },
+    "site_id": "e5d2f7e5c041a553487d42d6"
+  },
+  "2082cb32e98963f496953af7": {
+    "category": "old hindu temples",
+    "record": {
+      "name": "Janaki Mandir",
+      "lat": 25.548698540370403,
+      "lng": 84.15472751231351,
+      "source_url": "https://www.facebook.com/reel/1690637447959289",
+      "source_label": "www.facebook.com",
+      "google_place_id": "ChIJj4tbo9h5kjkRz2tJkXFcPZA",
+      "url": "https://www.google.com/maps/search/?api=1&query=25.548698540370403%2C84.15472751231351&query_place_id=ChIJj4tbo9h5kjkRz2tJkXFcPZA"
+    },
+    "site_id": "7694aee8e01fe4ac4cf2d4a2"
+  },
+  "14e82698063a4828889cd610": {
+    "category": "old hindu temples",
+    "record": {
+      "name": "Temple",
+      "lat": 25.557594167635372,
+      "lng": 84.14687205452874,
+      "note": "Might be late Awadh/early British period",
+      "source_label": "Manual entry",
+      "source_url": "",
+      "url": "https://www.google.com/maps?q=25.557594167635372,84.14687205452874",
+      "ext_id": "manual:5b9ce6779ae0ac532d1a6191"
+    },
+    "site_id": "manual:5b9ce6779ae0ac532d1a6191"
+  },
+  "40e4432d98524d7efb04db05": {
+    "category": "old hindu temples",
+    "record": {
+      "name": "Ancient Shiva Temple Chauka",
+      "lat": 24.834444444,
+      "lng": 79.488611111,
+      "note": "Chhatarpur district",
+      "tags": "",
+      "eras": [],
+      "ext_id": "Q97100894",
+      "source_label": "Wikidata",
+      "source_url": "http://www.wikidata.org/entity/Q97100894",
+      "url": "https://www.google.com/maps?q=24.834444444,79.488611111"
+    },
+    "site_id": "0052a53535084557b7dd9240"
+  },
+  "0bfedc759f339901f6ff9a11": {
+    "category": "hindu temple ruins",
+    "record": {
+      "name": "Ancient Shiva Temple Chauka",
+      "lat": 24.834444444,
+      "lng": 79.488611111,
+      "note": "Chhatarpur district",
+      "tags": "",
+      "eras": [],
+      "ext_id": "Q97100894",
+      "source_label": "Wikidata",
+      "source_url": "http://www.wikidata.org/entity/Q97100894",
+      "url": "https://www.google.com/maps?q=24.834444444,79.488611111"
+    },
+    "site_id": "0052a53535084557b7dd9240"
+  },
+  "b6c749e830b2302f4e59a991": {
+    "category": "hindu temple ruins",
+    "record": {
+      "name": "Ancient Temple Chhimaka",
+      "lat": 26.445353225701762,
+      "lng": 78.40145789700402,
+      "source_url": "https://templesindia.org/temple/ramjanki-mandir-chhimaka",
+      "source_label": "templesindia.org",
+      "google_place_id": "ChIJpaTyqGWRdjkRmu5IJtoXp1Q",
+      "url": "https://www.google.com/maps/search/?api=1&query=26.445353225701762%2C78.40145789700402&query_place_id=ChIJpaTyqGWRdjkRmu5IJtoXp1Q"
+    },
+    "site_id": "bea09b6944c88ea59817e152"
+  },
+  "bf3331bcd88dd096b65fcb4f": {
+    "category": "old hindu temples",
+    "record": {
+      "name": "Ancient Temple Chhimaka",
+      "lat": 26.445353225701762,
+      "lng": 78.40145789700402,
+      "source_url": "https://templesindia.org/temple/ramjanki-mandir-chhimaka",
+      "source_label": "templesindia.org",
+      "google_place_id": "ChIJpaTyqGWRdjkRmu5IJtoXp1Q",
+      "url": "https://www.google.com/maps/search/?api=1&query=26.445353225701762%2C78.40145789700402&query_place_id=ChIJpaTyqGWRdjkRmu5IJtoXp1Q"
+    },
+    "site_id": "bea09b6944c88ea59817e152"
+  },
+  "b1586e6c542471aca2923f37": {
+    "category": "cave temples",
+    "record": {
+      "name": "Jain Beds & Cave and Brahmi Inscription",
+      "lat": 9.989595956,
+      "lng": 77.934438247,
+      "note": "Madurai district",
+      "tags": "",
+      "eras": [],
+      "ext_id": "Q139737131",
+      "source_label": "Wikidata",
+      "source_url": "http://www.wikidata.org/entity/Q139737131",
+      "url": "https://www.google.com/maps?q=9.989595956,77.934438247"
+    },
+    "site_id": "f6611d25f65118c2cc584946"
+  },
+  "452a6ef0a6b1ab9861d37fcd": {
+    "category": "old hindu temples",
+    "record": {
+      "name": "Jain Beds & Cave and Brahmi Inscription",
+      "lat": 9.989595956,
+      "lng": 77.934438247,
+      "note": "Madurai district",
+      "tags": "",
+      "eras": [],
+      "ext_id": "Q139737131",
+      "source_label": "Wikidata",
+      "source_url": "http://www.wikidata.org/entity/Q139737131",
+      "url": "https://www.google.com/maps?q=9.989595956,77.934438247"
+    },
+    "site_id": "f6611d25f65118c2cc584946"
+  },
+  "db77bdb45e4043d039fa9b4d": {
+    "category": "cave temples",
+    "record": {
+      "name": "Mahibalanpatti Rock-cut Temple",
+      "lat": 10.188607765,
+      "lng": 78.564283853,
+      "note": "Sivaganga district",
+      "tags": "",
+      "eras": [],
+      "ext_id": "Q20559233",
+      "source_label": "Wikidata",
+      "source_url": "http://www.wikidata.org/entity/Q20559233",
+      "url": "https://www.google.com/maps?q=10.188607765,78.564283853"
+    },
+    "site_id": "050f46d61e2b679479fcbc88"
+  },
+  "09c55af7383b271b4482df4b": {
+    "category": "old hindu temples",
+    "record": {
+      "name": "Mahibalanpatti Rock-cut Temple",
+      "lat": 10.188607765,
+      "lng": 78.564283853,
+      "note": "Sivaganga district",
+      "tags": "",
+      "eras": [],
+      "ext_id": "Q20559233",
+      "source_label": "Wikidata",
+      "source_url": "http://www.wikidata.org/entity/Q20559233",
+      "url": "https://www.google.com/maps?q=10.188607765,78.564283853"
+    },
+    "site_id": "050f46d61e2b679479fcbc88"
+  },
+  "94c4c1fb65ae1798356fe198": {
+    "category": "buddhist sites in india",
+    "record": {
+      "name": "Buddhist Caves",
+      "lat": 24.11094514,
+      "lng": 75.86458218,
+      "note": "Jhalawar district",
+      "tags": "",
+      "eras": [],
+      "ext_id": "Q97459427",
+      "source_label": "Wikidata",
+      "source_url": "http://www.wikidata.org/entity/Q97459427",
+      "url": "https://www.google.com/maps?q=24.11094514,75.86458218"
+    },
+    "site_id": "16cf1454718a37221730a6ea"
+  },
+  "a8fdc4832ee6e06660223eda": {
+    "category": "cave temples",
+    "record": {
+      "name": "Buddhist Caves",
+      "lat": 24.11094514,
+      "lng": 75.86458218,
+      "note": "Jhalawar district",
+      "tags": "",
+      "eras": [],
+      "ext_id": "Q97459427",
+      "source_label": "Wikidata",
+      "source_url": "http://www.wikidata.org/entity/Q97459427",
+      "url": "https://www.google.com/maps?q=24.11094514,75.86458218"
+    },
+    "site_id": "16cf1454718a37221730a6ea"
+  },
+  "bbe5f3959b9d74aa8c3340b5": {
+    "category": "cave temples",
+    "record": {
+      "name": "Rock-Cut Siva Temple",
+      "lat": 10.513611111,
+      "lng": 78.767777777,
+      "note": "Pudukkottai district",
+      "tags": "",
+      "eras": [],
+      "ext_id": "Q97480410",
+      "source_label": "Wikidata",
+      "source_url": "http://www.wikidata.org/entity/Q97480410",
+      "url": "https://www.google.com/maps?q=10.513611111,78.767777777"
+    },
+    "site_id": "a08dde1139a4023eae64ef80"
+  },
+  "d3c762ed1c27460c57e1d088": {
+    "category": "old hindu temples",
+    "record": {
+      "name": "Rock-Cut Siva Temple",
+      "lat": 10.513611111,
+      "lng": 78.767777777,
+      "note": "Pudukkottai district",
+      "tags": "",
+      "eras": [],
+      "ext_id": "Q97480410",
+      "source_label": "Wikidata",
+      "source_url": "http://www.wikidata.org/entity/Q97480410",
+      "url": "https://www.google.com/maps?q=10.513611111,78.767777777"
+    },
+    "site_id": "a08dde1139a4023eae64ef80"
+  },
+  "da6d970951968c0d3560d262": {
+    "category": "cave temples",
+    "record": {
+      "name": "Rock Cut Jain Temple",
+      "lat": 12.434239218,
+      "lng": 79.465591529,
+      "note": "Tiruvannamalai district",
+      "tags": "",
+      "eras": [],
+      "ext_id": "Q97481242",
+      "source_label": "Wikidata",
+      "source_url": "http://www.wikidata.org/entity/Q97481242",
+      "url": "https://www.google.com/maps?q=12.434239218,79.465591529"
+    },
+    "site_id": "cb32124eb6f724d5ed8202fa"
+  },
+  "93fd75706c9857daa4acedb8": {
+    "category": "old hindu temples",
+    "record": {
+      "name": "Rock Cut Jain Temple",
+      "lat": 12.434239218,
+      "lng": 79.465591529,
+      "note": "Tiruvannamalai district",
+      "tags": "",
+      "eras": [],
+      "ext_id": "Q97481242",
+      "source_label": "Wikidata",
+      "source_url": "http://www.wikidata.org/entity/Q97481242",
+      "url": "https://www.google.com/maps?q=12.434239218,79.465591529"
+    },
+    "site_id": "cb32124eb6f724d5ed8202fa"
+  },
+  "39efbc566dffe5b411166632": {
+    "category": "cave temples",
+    "record": {
+      "name": "Kundrakudi Arulmigu Shanmuganathan Temple shetram",
+      "lat": 10.115062,
+      "lng": 78.69867459999999,
+      "source_url": "https://wanderlog.com/place/details/562794/kundrakudi-arulmigu-shanmuganathan-temple-shetram",
+      "source_label": "wanderlog.com",
+      "google_place_id": "ChIJ6WluY6lhADsRoe7hrZSqvvc",
+      "url": "https://www.google.com/maps/search/?api=1&query=10.115062%2C78.69867459999999&query_place_id=ChIJ6WluY6lhADsRoe7hrZSqvvc"
+    },
+    "site_id": "8372e4532222004a3244f772"
+  },
+  "ed75b1c441bea56d597a4c04": {
+    "category": "old hindu temples",
+    "record": {
+      "name": "Kundrakudi Arulmigu Shanmuganathan Temple shetram",
+      "lat": 10.115062,
+      "lng": 78.69867459999999,
+      "source_url": "https://wanderlog.com/place/details/562794/kundrakudi-arulmigu-shanmuganathan-temple-shetram",
+      "source_label": "wanderlog.com",
+      "google_place_id": "ChIJ6WluY6lhADsRoe7hrZSqvvc",
+      "url": "https://www.google.com/maps/search/?api=1&query=10.115062%2C78.69867459999999&query_place_id=ChIJ6WluY6lhADsRoe7hrZSqvvc"
+    },
+    "site_id": "8372e4532222004a3244f772"
+  },
+  "3b9c5938477ed2b8393ef6e6": {
+    "category": "indian frescos",
+    "record": {
+      "name": "Degaldoruwa Raja Maha Vihara",
+      "lat": 7.30444444,
+      "lng": 80.66388889,
+      "note": "Buddhist rock temple",
+      "ext_id": "Q19712009",
+      "source_label": "Wikipedia",
+      "source_url": "https://en.wikipedia.org/wiki/Degaldoruwa_Raja_Maha_Vihara",
+      "url": "https://www.google.com/maps?q=7.30444444,80.66388889"
+    },
+    "site_id": "ffb4b1911930e94730a28798"
+  },
+  "ec86ab98357bddaf52386392": {
+    "category": "buddhist sites in india",
+    "record": {
+      "name": "Degaldoruwa Raja Maha Vihara",
+      "lat": 7.30444444,
+      "lng": 80.66388889,
+      "note": "Buddhist rock temple",
+      "ext_id": "Q19712009",
+      "source_label": "Wikipedia",
+      "source_url": "https://en.wikipedia.org/wiki/Degaldoruwa_Raja_Maha_Vihara",
+      "url": "https://www.google.com/maps?q=7.30444444,80.66388889"
+    },
+    "site_id": "ffb4b1911930e94730a28798"
+  },
+  "7779848da434e59ddf4f84b5": {
+    "category": "palaces of india",
+    "record": {
+      "name": "Sardar Vallabhbhai Patel National Memorial",
+      "lat": 23.061,
+      "lng": 72.591,
+      "note": "memorial in mughal palace at Ahmedabad, India",
+      "ext_id": "Q7423740",
+      "source_label": "Wikipedia",
+      "source_url": "https://en.wikipedia.org/wiki/Sardar_Vallabhbhai_Patel_National_Memorial",
+      "url": "https://www.google.com/maps?q=23.061,72.591"
+    },
+    "site_id": "2a598fb6098714904e3b4c42"
+  },
+  "57db8e8bfe8e8b2fd744b912": {
+    "category": "palaces of india",
+    "record": {
+      "name": "Basement of a Palace in Dannaika's enclosure",
+      "lat": 15.31734734,
+      "lng": 76.46655002,
+      "note": "Vijayanagara District",
+      "tags": "",
+      "eras": [],
+      "ext_id": "Q97440742",
+      "source_label": "Wikidata",
+      "source_url": "http://www.wikidata.org/entity/Q97440742",
+      "url": "https://www.google.com/maps?q=15.31734734,76.46655002"
+    },
+    "site_id": "07ddb9b4802521a48db7552d"
+  },
+  "9917d50eda39c9a99d87e43e": {
+    "category": "palaces of india",
+    "record": {
+      "name": "Mahal Badshahi",
+      "lat": 26.48465556,
+      "lng": 74.55448611,
+      "note": "Ajmer district",
+      "tags": "",
+      "eras": [],
+      "ext_id": "Q97459287",
+      "source_label": "Wikidata",
+      "source_url": "http://www.wikidata.org/entity/Q97459287",
+      "url": "https://www.google.com/maps?q=26.48465556,74.55448611"
+    },
+    "site_id": "b9141908d395f9ac855be8b9"
+  },
+  "a1c60d59e701fc2ddb2fdd25": {
+    "category": "old hindu temples",
+    "record": {
+      "name": "Bhesh Barah Panth Dalicha Guru Gaurakshanathji Ka Mandir",
+      "lat": 26.4855658,
+      "lng": 74.5538791,
+      "source_url": "https://ignca.gov.in/online-digital-resources/archaeological-sites/rajasthan/ajmer-2/pushkar/shri-gorakshanath-mandir-barah-panth-dalicha/",
+      "source_label": "ignca.gov.in",
+      "google_place_id": "ChIJq10_NNfdazkRmTzVS0BvjtQ",
+      "url": "https://www.google.com/maps/search/?api=1&query=26.4855658%2C74.5538791&query_place_id=ChIJq10_NNfdazkRmTzVS0BvjtQ"
+    },
+    "site_id": "65d0de8c3a966b277d7c2806"
+  },
+  "bac42b6d960e0cf2b214c9c8": {
+    "category": "old mosques in india",
+    "record": {
+      "name": "Thazhathangady Juma Masjid",
+      "lat": 9.5984337,
+      "lng": 76.5054835,
+      "note": "mosque in India",
+      "ext_id": "Q7711587",
+      "source_label": "Wikipedia",
+      "source_url": "https://en.wikipedia.org/wiki/Thazhathangady_Juma_Mosque",
+      "url": "https://www.google.com/maps?q=9.5984337,76.5054835"
+    },
+    "site_id": "7541e33ec74002f31a0911fd"
+  },
+  "84c6a0a2973b86f709169b77": {
+    "category": "cave temples",
+    "record": {
+      "name": "Monolithic Rock Cut Temple",
+      "lat": 12.989444444,
+      "lng": 79.541666666,
+      "note": "Ranipet district",
+      "tags": "",
+      "eras": [],
+      "ext_id": "Q97481260",
+      "source_label": "Wikidata",
+      "source_url": "http://www.wikidata.org/entity/Q97481260",
+      "url": "https://www.google.com/maps?q=12.989444444,79.541666666"
+    },
+    "site_id": "da2dd3f2107a7defcc9f608e"
+  },
+  "bd5c382f38745f8337ac5eca": {
+    "category": "old hindu temples",
+    "record": {
+      "name": "Monolithic Rock Cut Temple",
+      "lat": 12.989444444,
+      "lng": 79.541666666,
+      "note": "Ranipet district",
+      "tags": "",
+      "eras": [],
+      "ext_id": "Q97481260",
+      "source_label": "Wikidata",
+      "source_url": "http://www.wikidata.org/entity/Q97481260",
+      "url": "https://www.google.com/maps?q=12.989444444,79.541666666"
+    },
+    "site_id": "da2dd3f2107a7defcc9f608e"
+  },
+  "c2b8c529eea54b79c77514c6": {
+    "category": "cave temples",
+    "record": {
+      "name": "Rock cut temple",
+      "lat": 22.275833333,
+      "lng": 75.518888888,
+      "note": "Dhar district",
+      "tags": "",
+      "eras": [],
+      "ext_id": "Q97946692",
+      "source_label": "Wikidata",
+      "source_url": "http://www.wikidata.org/entity/Q97946692",
+      "url": "https://www.google.com/maps?q=22.275833333,75.518888888"
+    },
+    "site_id": "d0ec665e3312e14102a3c52a"
+  },
+  "2bc31c84d061d81a6b9bbeca": {
+    "category": "old hindu temples",
+    "record": {
+      "name": "Rock cut temple",
+      "lat": 22.275833333,
+      "lng": 75.518888888,
+      "note": "Dhar district",
+      "tags": "",
+      "eras": [],
+      "ext_id": "Q97946692",
+      "source_label": "Wikidata",
+      "source_url": "http://www.wikidata.org/entity/Q97946692",
+      "url": "https://www.google.com/maps?q=22.275833333,75.518888888"
+    },
+    "site_id": "d0ec665e3312e14102a3c52a"
+  },
+  "3d5144ebf04ef9244760132c": {
+    "category": "buddhist sites in india",
+    "record": {
+      "name": "Buddhist Cave",
+      "lat": 20.8917386,
+      "lng": 70.4122501,
+      "note": "",
+      "tags": "historic=archaeological_site",
+      "eras": [],
+      "ext_id": "osm/node/4296908038",
+      "source_label": "OpenStreetMap",
+      "source_url": "https://www.openstreetmap.org/node/4296908038",
+      "url": "https://www.google.com/maps?q=20.8917386,70.4122501"
+    },
+    "site_id": "967afee35bb9e718e2c19626"
+  },
+  "b4c03f2b336d4a65cfd73aa9": {
+    "category": "cave temples",
+    "record": {
+      "name": "Buddhist Cave",
+      "lat": 20.8917386,
+      "lng": 70.4122501,
+      "note": "",
+      "tags": "historic=archaeological_site",
+      "eras": [],
+      "ext_id": "osm/node/4296908038",
+      "source_label": "OpenStreetMap",
+      "source_url": "https://www.openstreetmap.org/node/4296908038",
+      "url": "https://www.google.com/maps?q=20.8917386,70.4122501"
+    },
+    "site_id": "967afee35bb9e718e2c19626"
+  },
+  "c3e5e9afbc1d8395ecda7185": {
+    "category": "cave temples",
+    "record": {
+      "name": "Cave Temple",
+      "lat": 15.3171887,
+      "lng": 76.4743441,
+      "note": "",
+      "tags": "denomination=hindu",
+      "eras": [],
+      "ext_id": "osm/node/12635314851",
+      "source_label": "OpenStreetMap",
+      "source_url": "https://www.openstreetmap.org/node/12635314851",
+      "url": "https://www.google.com/maps?q=15.3171887,76.4743441"
+    },
+    "site_id": "e547499c10c518db078104a0"
+  },
+  "20fcac0ebc92aad45e1f3342": {
+    "category": "old hindu temples",
+    "record": {
+      "name": "Cave Temple",
+      "lat": 15.3171887,
+      "lng": 76.4743441,
+      "note": "",
+      "tags": "denomination=hindu",
+      "eras": [],
+      "ext_id": "osm/node/12635314851",
+      "source_label": "OpenStreetMap",
+      "source_url": "https://www.openstreetmap.org/node/12635314851",
+      "url": "https://www.google.com/maps?q=15.3171887,76.4743441"
+    },
+    "site_id": "e547499c10c518db078104a0"
+  },
+  "4e627a0327a4c7aed9963e14": {
+    "category": "old hindu temples",
+    "record": {
+      "name": "Shiv Mandir, Singhrahi, Atahi Mahuli ️",
+      "lat": 26.0383256,
+      "lng": 86.0594029,
+      "source_url": "",
+      "source_label": "Google Maps",
+      "google_place_id": "ChIJWzySswPD7TkRwr1BPhNg5JQ",
+      "url": "https://www.google.com/maps/search/?api=1&query=26.0383256%2C86.0594029&query_place_id=ChIJWzySswPD7TkRwr1BPhNg5JQ"
+    },
+    "site_id": "a6c595f87201a1072a40c5cd"
   }
 }

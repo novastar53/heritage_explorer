@@ -20,6 +20,7 @@ import csv
 import re
 import json
 import random
+from pathlib import Path
 import asyncio
 
 MAX_CONCURRENT = 8   # be polite; Google Maps will throttle aggressive scraping
@@ -28,6 +29,7 @@ CACHE_FILE = "places_cache.json"
 PROCESSED_DIR = "processed"
 EXTERNAL_DIR = "external"
 REVIEWED_FILE = "reviewed_sites.json"
+MEMBERSHIPS_FILE = "site_memberships.json"
 FAILED_FILE = os.path.join(PROCESSED_DIR, "failed.csv")
 
 PLACE_ID_RE = re.compile(r'1s(0x[0-9a-fA-F]+:0x[0-9a-fA-F]+)')
@@ -104,11 +106,13 @@ def canonical_category(list_name):
     return CATEGORY_ALIASES.get(base, base)
 
 
+def is_private_category(category):
+    return bool(re.search(r'\bfavou?rites?\b', category, re.IGNORECASE))
+
+
 def curated_categories(directory="google_lists"):
-    return sorted({
-        canonical_category(os.path.splitext(os.path.basename(path))[0])
-        for path in glob.glob(os.path.join(directory, "*.csv"))
-    })
+    imported = {canonical_category(Path(path).stem) for path in glob.glob(os.path.join(directory, "*.csv"))}
+    return sorted(category for category in imported if not is_private_category(category))
 
 
 def load_json(path, default):
@@ -282,8 +286,13 @@ def haversine_m(lat1, lng1, lat2, lng2):
     return 2 * r * asin(sqrt(a))
 
 
+# The ASI and curated lists use these two names for the same Vidisha site.
+SITE_NAME_ALIASES = {'bija mandal vidisha': 'bija mandal'}
+
+
 def norm_name(name):
-    return re.sub(r'[^a-z0-9]+', ' ', (name or '').lower()).strip()
+    normalized = re.sub(r'[^a-z0-9]+', ' ', (name or '').lower()).strip()
+    return SITE_NAME_ALIASES.get(normalized, normalized)
 
 
 def audit_duplicates(merged, drift_rows):
@@ -330,20 +339,45 @@ def audit_duplicates(merged, drift_rows):
         print(f"⚠️  {len(rows)} suspected duplicates / coord drift — see {DUPLICATES_FILE}")
 
 
-def iter_source_records():
-    """Yield (category, record) from scraped Google lists (processed/) and
-    external sources (external/, written by sources/*.py adapters)."""
+def source_lists():
     for d in (PROCESSED_DIR, EXTERNAL_DIR):
         for path in sorted(glob.glob(os.path.join(d, "*.json"))):
             if os.path.basename(path) in ("all.json", "eras.json", "lists.json"):
                 continue
-            category = canonical_category(os.path.splitext(os.path.basename(path))[0])
-            with open(path, 'r', encoding='utf-8') as f:
-                data = json.load(f)
-            for rec in data:
-                yield category, rec
+            category = canonical_category(Path(path).stem)
+            if not is_private_category(category):
+                yield category, path
+
+
+def available_categories():
+    return sorted(set(curated_categories()) | {category for category, _ in source_lists()})
+
+
+def membership_keys(record):
+    """Stable IDs first, with the merge's rounded pin as a fallback."""
+    pid = record.get("pid") or record.get("place_id") or extract_place_id(record.get("url"))
+    ext_id = record.get("ext_id")
+    keys = tuple(key for key in (pid, ext_id) if key)
+    if keys:
+        return keys
+    lat, lng = record.get("lat"), record.get("lng")
+    if lat is not None and lng is not None:
+        return (f"{lat:.4f},{lng:.4f}",)
+    return (record["google_place_id"],) if record.get("google_place_id") else ()
+
+
+def membership_override(record, overrides):
+    return next((overrides[key] for key in membership_keys(record) if key in overrides), {})
+
+
+def iter_source_records():
+    """Yield (category, record) from scraped Google lists and external sources."""
+    for category, path in source_lists():
+        for rec in load_json(path, []):
+            yield category, rec
     for approved in load_json(REVIEWED_FILE, {}).values():
-        yield approved["category"], approved["record"]
+        if not is_private_category(approved["category"]):
+            yield approved["category"], approved["record"]
 
 
 MATCH_CELL = 0.002      # ~220 m grid cells for name+proximity matching
@@ -399,8 +433,8 @@ def merge_processed():
     def absorb(target, rec, category):
         if category not in target['categories']:
             target['categories'].append(category)
-        target['_eras'] |= set(rec.get('eras') or []) | set(CATEGORY_ERAS.get(category, []))
-        for f in ('ext_id', 'source_label'):
+        target['_eras'].update(rec.get('eras') or [])
+        for f in ('ext_id', 'source_label', 'google_place_id'):
             if not target.get(f) and rec.get(f):
                 target[f] = rec[f]
         if not target.get('source_url') and safe_http_url(rec.get('source_url')):
@@ -412,7 +446,7 @@ def merge_processed():
     # Records with a Google place ID first, so external records match onto them.
     for category, rec, pid in sorted(buffered, key=lambda t: t[2] is None):
         lat, lng = rec.get('lat'), rec.get('lng')
-        key = pid or rec.get('ext_id') or (f"{lat:.4f},{lng:.4f}" if lat is not None and lng is not None else None)
+        key = next(iter(membership_keys(rec)), None)
         if key is None:
             continue
         if key in merged:
@@ -441,9 +475,9 @@ def merge_processed():
             "note": rec.get("note", ""),
             "tags": rec.get("tags", ""),
             "categories": [category],
-            "_eras": set(rec.get('eras') or []) | set(CATEGORY_ERAS.get(category, [])),
+            "_eras": set(rec.get('eras') or []),
         }
-        for f in ('ext_id', 'source_label'):
+        for f in ('ext_id', 'source_label', 'google_place_id'):
             if rec.get(f):
                 new[f] = rec[f]
         if safe_http_url(rec.get('source_url')):
@@ -452,14 +486,18 @@ def merge_processed():
         grid_add(key, new)
 
     era_order = [k for k, _ in ERA_ORDER]
+    overrides = load_json(MEMBERSHIPS_FILE, {})
     for rec in merged.values():
+        edit = membership_override(rec, overrides)
+        removed = set(edit.get('remove', []))
+        categories = rec['categories'] = list(dict.fromkeys(
+            category for category in [*rec['categories'], *edit.get('add', [])]
+            if category not in removed and not is_private_category(category)
+        ))
         eras = rec.pop('_eras')
+        for category in categories:
+            eras.update(CATEGORY_ERAS.get(category, []))
         rec['eras'] = sorted(eras, key=era_order.index) if eras else ['unclassified']
-
-    all_places = sorted(merged.values(), key=lambda r: (r["categories"][0], r["name"] or ""))
-    out = os.path.join(PROCESSED_DIR, "all.json")
-    atomic_write_json(out, all_places, compact=True)
-    print(f"✅ Merged {len(all_places)} unique places into {out}")
 
     present = {e for rec in merged.values() for e in rec['eras']}
     eras_out = [{"key": k, "label": ERA_LABELS[k]} for k in era_order if k in present]
@@ -468,6 +506,12 @@ def merge_processed():
 
     atomic_write_json(os.path.join(PROCESSED_DIR, "lists.json"), curated_categories())
     audit_duplicates(merged, drift_rows)
+
+    all_places = sorted(merged.values(), key=lambda r: (next(iter(r["categories"]), ""), r["name"] or ""))
+    out = os.path.join(PROCESSED_DIR, "all.json")
+    atomic_write_json(out, all_places, compact=True)
+    print(f"✅ Merged {len(all_places)} unique places into {out}")
+    return all_places
 
 
 def main():

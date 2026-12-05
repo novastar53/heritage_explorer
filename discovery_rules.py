@@ -11,7 +11,6 @@ STEPWELL = r"step\s*wells?|baoli|baori|bawdi|baodi|vav|bawari|pushkarini"
 MOSQUE = r"mosques?|masjids?"
 HISTORIC = r"ancient|historic|medieval|heritage|colonial|(?:1[0-9]|[1-9])(?:st|nd|rd|th) century|1[0-8][0-9]{2}"
 RUIN = r"ruins?|remains|destruction|destroyed|demolished|razed|dismantled|buried|excavated"
-MONUMENT = r"temples?|forts?|stupas?|mosques?|tombs?|palaces?|monuments?|museums?|rock shelters?|caves?|stepwells?"
 PATRONS = ("asi monuments of national importance", "state protected monuments", "unesco world heritage sites")
 
 
@@ -52,6 +51,18 @@ TYPED_SITE_FEEDS = {
     "osm archaeological sites", "osm buddhist temples", "osm churches", "osm forts", "osm hindu temples",
     "osm jain temples", "osm mosques", "osm sikh gurdwaras", "osm stepwells", "tn hrce temples",
 }
+GOOGLE_SITE_TYPES = {
+    "historical_place", "historical_landmark", "cultural_landmark", "monument", "castle", "museum",
+    "art_museum", "history_museum", "hindu_temple", "buddhist_temple", "shinto_shrine", "mosque",
+    "church", "synagogue", "place_of_worship",
+    "bridge",
+}
+GOOGLE_AREA_TYPES = {
+    "locality", "sublocality", "neighborhood", "country", "political", "postal_code",
+    "administrative_area_level_1", "administrative_area_level_2", "administrative_area_level_3",
+    "administrative_area_level_4", "administrative_area_level_5", "administrative_area_level_6",
+    "administrative_area_level_7", "colloquial_area", "postal_town",
+}
 
 
 def subject_kind(description):
@@ -83,7 +94,14 @@ def specific_site(record, source):
         if "locality" in (description, lead):
             return False
         return bool(SITE_NAME.search(name) or "site" in (description, lead))
-    return source in TYPED_SITE_FEEDS or bool(SITE_NAME.search(name))
+    if source == "google maps":
+        types = set(record.get("google_types", ()))
+        return not GOOGLE_AREA_TYPES.intersection(types) and (
+            bool(GOOGLE_SITE_TYPES.intersection(types))
+            or "tourist_attraction" in types and bool(SITE_NAME.search(name))
+        )
+    return (source in TYPED_SITE_FEEDS or source == "openstreetmap" and record.get("osm_site_type")
+            or bool(SITE_NAME.search(name)))
 
 
 @dataclass(frozen=True)
@@ -113,9 +131,6 @@ RULES = {
     "arches in ancient india": Rule(
         '(torana OR gateway) ancient India', r"arch(es)?|gateways?|toran[as]*", evidence=HISTORIC,
         review="Verify the date and that the arch or gateway is the feature shown."),
-    "bhopal trip": Rule(
-        '(temple OR fort OR monument) nearcoord:80km,23.26,77.41', MONUMENT, scope="bhopal",
-        review="Check whether it fits the trip and is accessible."),
     "british colonial monuments": Rule(
         '(colonial OR British) (building OR monument) India', r"british|colonial|british raj|east india company",
         review="Verify the building dates to British rule."),
@@ -180,4 +195,33 @@ FAVOURITES = {
     "favourite hindu temples": "old hindu temples",
     "favourite palaces of india": "palaces of india",
     "favourite stepwells": "stepwells",
+}
+
+# Text Search takes natural-language place searches, so use terms specific to
+# each list rather than MediaWiki search operators.
+GOOGLE_QUERIES = {
+    "ancient indian infrastructure": "historic dams, canals and reservoirs",
+    "archaeological sites": "archaeological heritage sites",
+    "arches in ancient india": "historic toranas and monument gateways",
+    "british colonial monuments": "British colonial heritage buildings",
+    "british destruction locations": "ruined monuments destroyed during British rule",
+    "buddhist sites in india": "Buddhist stupas and monasteries",
+    "buddhist sites outside india": "Buddhist stupas and monasteries",
+    "cave temples": "rock-cut cave temples",
+    "forts of india": "historic forts",
+    "harappan sites": "Harappan archaeological sites",
+    "hindu temple ruins": "ruined Hindu temples",
+    "hindu temples outside india": "Hindu temples",
+    "indian frescos": "historic buildings with Indian frescoes and murals",
+    "indian painting": "museums with Indian painting collections",
+    "islamic tombs in india": "historic Islamic tombs and mausoleums",
+    "maratha architecture": "Maratha forts and heritage buildings",
+    "new hindu temples": "recently built Hindu temples",
+    "old hindu temples": "historic Hindu temples",
+    "old mosques in india": "historic mosques",
+    "palaces of india": "historic palaces",
+    "silk road": "Silk Road caravanserai ruins",
+    "stepwells": "historic stepwells and baolis",
+    "torans": "historic torana gateways",
+    "vernacular architecture": "traditional heritage houses and havelis",
 }

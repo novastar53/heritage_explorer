@@ -55,7 +55,21 @@
   #position, #photo-position { color: var(--muted); font-size: .9rem; font-variant-numeric: tabular-nums; }
   .site { display: grid; gap: 1.25rem; }
   .site-heading { display: grid; gap: .65rem; }
+  .site-title-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .65rem 1rem; }
+  .site-title-row h2 { flex: 1 1 18rem; min-width: 0; }
+  #site-post-action .site-post-trigger {
+    color: var(--on-accent);
+    background: var(--accent);
+    border-color: var(--accent);
+    min-height: 2.6rem;
+  }
   .links { gap: .35rem .85rem; font-size: .93rem; }
+  .memberships { padding-top: .7rem; border-top: 1px solid var(--line); }
+  .membership-heading { display: flex; align-items: center; gap: .75rem; margin-bottom: .35rem; }
+  .list-labels { display: flex; flex-wrap: wrap; gap: .35rem; list-style: none; margin: 0; padding: 0; }
+  .list-labels li { border: 1px solid var(--line); border-radius: 1rem; padding: .25rem .65rem; font-size: .88rem; }
+  #lists-status { font-size: .88rem; }
+  #lists-status:not(:empty) { margin-top: .35rem; }
   .visuals { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
   .visuals[data-photos="unavailable"] { grid-template-columns: 1fr; }
   .visuals[data-photos="unavailable"] .map-panel { grid-row: 1; }
@@ -79,6 +93,24 @@
   .notes dd { margin-top: .14rem; }
   .notes .links { margin-top: .65rem; }
   .notice { color: var(--muted); }
+  .list-dialog {
+    width: min(38rem, calc(100% - 2rem)); padding: 1.15rem; border: 1px solid var(--line);
+    border-radius: .65rem; background: var(--card); color: var(--ink);
+  }
+  .list-dialog::backdrop { background: rgb(0 0 0 / .55); }
+  .list-dialog form { display: grid; gap: .65rem; }
+  .list-dialog h2 { font-size: 1.45rem; }
+  .list-filter { display: grid; gap: .35rem; }
+  .list-filter input { width: 100%; font: inherit; color: inherit; border: 1px solid var(--line); border-radius: .42rem; padding: .45rem .6rem; background: var(--bg); }
+  .list-options {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+    gap: .2rem .5rem; max-height: min(45vh, 20rem); overflow-y: auto; margin: 0; padding: .35rem;
+    border: 1px solid var(--line); border-radius: .42rem;
+  }
+  .list-option { display: flex; align-items: start; gap: .45rem; padding: .3rem; overflow-wrap: anywhere; }
+  .list-option input { margin: .18rem 0 0; accent-color: var(--accent); }
+  .list-actions { display: flex; gap: .5rem; justify-content: flex-end; flex-wrap: wrap; }
+  #list-edit-error:empty { display: none; }
   #status, #retry { margin-top: 1rem; }
   @media (max-width: 46rem) {
     .visuals, .notes { grid-template-columns: 1fr; }
@@ -88,13 +120,20 @@
     .toolbar > label { flex-basis: 100%; }
   }
 </style>
-<script src="site-media.js" defer></script>
-<script src="viewer.js" defer></script>
+<link rel="stylesheet" href="site-post.css?v=3">
+<script src="site-media.js?v=5" defer></script>
+<script src="site-post.js?v=5" defer></script>
+<script src="favourites.js?v=1" defer></script>
+<script src="viewer.js?v=7" defer></script>
+<link rel="stylesheet" href="favourites.css?v=1">
 </head>
 <body>
 <header class="shell top">
   <a class="home" href="index.html">Heritage Explorer</a>
-  <a href="explorer.html">Map explorer</a>
+  <nav aria-label="Explorer navigation">
+    <a href="explorer.html">Map explorer</a>
+    <button type="button" data-favourites-account hidden>My favourites</button>
+  </nav>
 </header>
 <main class="shell">
   <h1>Site viewer</h1>
@@ -114,8 +153,21 @@
   </div>
   <article class="site" id="site" aria-labelledby="site-name" hidden>
     <div class="site-heading">
-      <h2 id="site-name" aria-live="polite"></h2>
+      <div class="site-title-row">
+        <h2 id="site-name" aria-live="polite"></h2>
+        <button type="button" id="save-favourite" hidden>Save to favourites</button>
+        <div id="site-post-action"></div>
+      </div>
       <div class="links" id="site-links"></div>
+      <section class="memberships" aria-labelledby="memberships-label">
+        <div class="membership-heading">
+          <h3 id="memberships-label">Lists</h3>
+          <button type="button" id="edit-lists" aria-haspopup="dialog" hidden>Edit lists</button>
+        </div>
+        <ul class="list-labels" id="site-lists"></ul>
+        <p class="notice" id="no-site-lists" hidden>This site is on no lists.</p>
+        <p class="notice" id="lists-status" role="status"></p>
+      </section>
     </div>
     <div class="visuals" id="visuals">
       <section class="panel" aria-labelledby="photos-label">
@@ -155,6 +207,23 @@
       </section>
     </div>
   </article>
+  <dialog class="list-dialog" id="list-editor" aria-labelledby="list-editor-title">
+    <form id="list-editor-form">
+      <h2 id="list-editor-title">Edit lists</h2>
+      <p id="list-editor-site"></p>
+      <label class="list-filter" for="list-filter">
+        Find a list
+        <input id="list-filter" type="search" autofocus>
+      </label>
+      <div class="list-options" id="list-options" role="group" aria-label="List memberships"></div>
+      <p class="notice" id="list-no-matches" hidden>No matching lists.</p>
+      <p id="list-edit-error" role="alert"></p>
+      <div class="list-actions">
+        <button type="button" id="cancel-list-edit">Cancel</button>
+        <button type="submit" class="primary" id="save-lists">Save lists</button>
+      </div>
+    </form>
+  </dialog>
 </main>
 </body>
 </html>

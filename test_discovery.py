@@ -8,7 +8,8 @@ from unittest.mock import patch
 
 import discovery
 from convert import merge_processed
-from discovery_rules import FAVOURITES, RULES
+from discovery_rules import GOOGLE_QUERIES, RULES
+from google_photos import GooglePhotos
 
 
 class DiscoveryTests(unittest.TestCase):
@@ -119,7 +120,7 @@ class DiscoveryTests(unittest.TestCase):
         self.assertEqual([i["record"]["ext_id"] for i in queue.values()], ["separate-site"])
 
     def test_grouped_site_can_be_approved_for_selected_lists_in_one_rebuild(self):
-        categories = ["stepwells", "favourite stepwells", "archaeological sites"]
+        categories = ["stepwells", "archaeological sites"]
         for category in categories:
             Path(f"google_lists/{category}.csv").touch()
         site = {"name": "Boter Kothani Vav", "lat": 24.0, "lng": 77.0,
@@ -137,8 +138,8 @@ class DiscoveryTests(unittest.TestCase):
         self.assertEqual({category: data["counts"][category] for category in categories}, dict.fromkeys(categories, 1))
         item, = data["items"]
         self.assertEqual({s["category"] for s in item["suggestions"]}, set(categories))
-        favourite, = service.snapshot("favourite stepwells", 1)["items"]
-        self.assertEqual(favourite["id"], item["id"])
+        archaeological, = service.snapshot("archaeological sites", 1)["items"]
+        self.assertEqual(archaeological["id"], item["id"])
         with self.assertRaises(ValueError):
             service.decide(item["id"], True, categories=["not a curated list"])
 
@@ -238,7 +239,278 @@ class DiscoveryTests(unittest.TestCase):
 
     def test_rules_cover_the_curated_google_lists(self):
         self.assertEqual(set(discovery.curated_categories(Path(__file__).parent / "google_lists")),
-                         RULES.keys() | FAVOURITES.keys())
+                         RULES.keys())
+        self.assertEqual(GOOGLE_QUERIES.keys(), RULES.keys())
+
+    @staticmethod
+    def maps_place(place_id, name, lat=24.0, types=("historical_place",), cid=""):
+        return {
+            "id": place_id, "displayName": {"text": name},
+            "location": {"latitude": lat, "longitude": 77.0},
+            "types": list(types), "addressComponents": [{"types": ["country"], "shortText": "IN"}],
+            "googleMapsUri": f"https://maps.google.com/?cid={cid}" if cid else "",
+        }
+
+    def test_google_search_skips_existing_places_and_localities_and_pages_results(self):
+        for category in ("stepwells", "favourite stepwells"):
+            Path(f"google_lists/{category}.csv").touch()
+        self.write("processed/stepwells.json", [
+            {"name": "Earlier listing", "lat": 24.09, "lng": 77.0, "place_id": "0x1:0x2"},
+        ])
+        merge_processed()
+        service = discovery.Discovery(GooglePhotos("fixture"))
+        first = [
+            self.maps_place("ChIJ_Existing12", "Existing Stepwell", cid="2"),
+            self.maps_place("ChIJ_Locality12", "Stepwell Village", types=("locality", "political")),
+            self.maps_place("ChIJ_NewPlace12", "Historic Test Stepwell"),
+        ]
+        with patch.object(service.google, "search_sites", side_effect=[(first, "next"), ([], "")]) as search:
+            service.scan(False, "stepwells", "Test District", maps=True)
+            service.scan(False, "stepwells", "Test District", maps=True)
+            service.scan(False, "stepwells", "Test District", maps=True)
+        self.assertEqual([call.args for call in search.call_args_list], [
+            ("historic stepwells and baolis in Test District", ""),
+            ("historic stepwells and baolis in Test District", "next"),
+        ])
+        item, = service.snapshot("", 1, google_only=True)["items"]
+        self.assertEqual(item["record"]["name"], "Historic Test Stepwell")
+        self.assertTrue(item["needs_source"])
+        self.assertEqual([s["category"] for s in item["suggestions"]], ["stepwells"])
+        self.assertNotIn("favourite stepwells", service.snapshot("", 1)["counts"])
+        self.assertFalse(discovery.WIKI_CACHE.exists())
+        with self.assertRaises(ValueError):
+            service.decide(item["id"], True, categories=["stepwells"])
+        service.decide(item["id"], True, categories=["stepwells"], verified={
+            "name": "Stepwell from local inventory", "point": "24.0001, 77.0002",
+            "url": "https://example.org/inventory/stepwell",
+        })
+        approved, = json.loads(Path(discovery.REVIEWED_FILE).read_text()).values()
+        self.assertEqual(approved["record"]["name"], "Stepwell from local inventory")
+        self.assertEqual(approved["record"]["lat"], 24.0001)
+        self.assertEqual(approved["record"]["google_place_id"], "ChIJ_NewPlace12")
+        self.assertNotIn("Historic Test Stepwell", Path(discovery.REVIEWED_FILE).read_text())
+        service.scan(False, "", "")
+        self.assertEqual(service.snapshot("", 1, google_only=True)["items"], [])
+
+    def test_google_result_can_be_saved_as_a_pin_without_an_independent_url(self):
+        merge_processed()
+        service = discovery.Discovery(GooglePhotos("fixture"))
+        place = self.maps_place("ChIJ_OptionalSource", "Hill Fort")
+        with patch.object(service.google, "place_from_link", return_value=place):
+            item = service.lookup_link("https://www.google.com/maps?query_place_id=ChIJ_OptionalSource")["item"]
+        details = {"name": "Hill Fort", "point": "24, 77"}
+        with self.assertRaisesRegex(ValueError, "Use a source link"):
+            service.decide(item["id"], True, verified={**details, "url": "invalid URL"})
+        self.assertTrue(service.decide(item["id"], True, verified=details))
+        saved, = json.loads(discovery.ALL_PLACES.read_text())
+        self.assertEqual((saved["name"], saved["lat"], saved["lng"]), ("Hill Fort", 24.0, 77.0))
+        self.assertEqual(saved["google_place_id"], "ChIJ_OptionalSource")
+        self.assertEqual(saved["source_label"], "Google Maps")
+        self.assertNotIn("source_url", saved)
+
+    def test_link_lookup_keeps_details_for_review_and_can_inspect_a_saved_site(self):
+        Path("google_lists/stepwells.csv").touch()
+        merge_processed()
+        service = discovery.Discovery(GooglePhotos("fixture"))
+        place_id = "ChIJ_LookupSite"
+        place = {**self.maps_place(place_id, "Fixture Stepwell"), "formattedAddress": "Example address",
+                 "photos": [{"name": f"places/{place_id}/photos/fixture"}]}
+        url = f"https://www.google.com/maps/search/?query_place_id={place_id}"
+        with patch.object(service.google, "place_from_link", return_value=place):
+            data = service.lookup_link(url)
+            item = data["item"]
+            self.assertEqual(data["details"]["address"], "Example address")
+            self.assertEqual(data["details"]["photos"][0]["ref"], f"places/{place_id}/photos/fixture")
+            self.assertEqual(item["suggestions"][0]["category"], "stepwells")
+            self.assertFalse(Path(discovery.REVIEWED_FILE).exists())
+            service.decide(item["id"], True, categories=["stepwells"], save_link=True, label="Stepwell")
+            self.assertEqual(service.lookup_link(url)["item"]["listed"], {"id": place_id, "categories": ["stepwells"]})
+        self.assertNotIn("Example address", Path(discovery.REVIEWED_FILE).read_text())
+
+    def test_manual_site_saves_in_multiple_lists_and_is_safe_to_retry(self):
+        Path("google_lists/archaeological sites.csv").touch()
+        self.write("processed/forts of india.json", [
+            {"name": "West Gate", "lat": 24.01234, "lng": 77.01234},
+        ])
+        merge_processed()
+        service = discovery.Discovery()
+        args = ((24.01234, 77.01234), "  Pavilion of the North Court  ", " First surveyed in 1990. ",
+                "https://example.org/inventory/pavilion", ["forts of india", "archaeological sites"])
+        saved = service.add_manual_site(*args)
+        self.assertEqual(service.add_manual_site(*args), saved)
+        places = json.loads(discovery.ALL_PLACES.read_text())
+        self.assertEqual(len(places), 2)
+        record = next(place for place in places if place.get("ext_id") == saved["id"])
+        self.assertEqual(saved["name"], "Pavilion of the North Court")
+        self.assertEqual((record["lat"], record["lng"]), args[0])
+        self.assertEqual(record["note"], "First surveyed in 1990.")
+        self.assertEqual(record["source_url"], args[3])
+        self.assertEqual(set(record["categories"]), set(args[4]))
+        self.assertEqual(len(json.loads(Path(discovery.REVIEWED_FILE).read_text())), 2)
+
+    def test_manual_site_rejects_existing_sites_and_unknown_lists(self):
+        self.write("processed/forts of india.json", [{"name": "Morningside Fort", "lat": 24.0, "lng": 77.0}])
+        merge_processed()
+        service = discovery.Discovery()
+        with self.assertRaisesRegex(ValueError, "already in your lists"):
+            service.add_manual_site((24.0001, 77.0), "Morningside", "", "", ["forts of india"])
+        with self.assertRaisesRegex(ValueError, "existing lists"):
+            service.add_manual_site((24.1, 77), "East Gate", "", "", ["unknown list"])
+        with self.assertRaisesRegex(ValueError, "valid source URL"):
+            service.add_manual_site((24.1, 77), "East Gate", "", "javascript:example", ["forts of india"])
+        self.assertFalse(Path(discovery.REVIEWED_FILE).exists())
+        service.add_manual_site((24.1, 77), "East Gate", "", "", ["forts of india"])
+        saved = next(place for place in json.loads(discovery.ALL_PLACES.read_text()) if place["name"] == "East Gate")
+        self.assertEqual(saved["source_label"], "Manual entry")
+
+    def test_coordinate_lookup_combines_sources_and_uses_independent_data_on_approval(self):
+        Path("google_lists/stepwells.csv").touch()
+        self.write("processed/independent places.json",
+                   [{"name": "Another Temple", "lat": 24.001, "lng": 77.0, "ext_id": "different-source-id"}])
+        merge_processed()
+        service = discovery.Discovery(GooglePhotos("fixture"))
+        point = (24.0, 77.0)
+        google_id = "ChIJ_CoordsStepwell"
+        places = [
+            {**self.maps_place(google_id, "Hill Stepwell", lat=24.0002),
+             "formattedAddress": "Google address", "photos": [{"name": f"places/{google_id}/photos/fixture"}]},
+            self.maps_place("ChIJ_CoordsTown", "Nearby Town", types=("locality",)),
+            self.maps_place("ChIJ_CoordsFar1", "Far Stepwell", lat=24.1),
+        ]
+        features = [
+            {"id": 1, "type": "node", "lat": 24.0001, "lon": 77.0,
+             "tags": {"name": "Hill Stepwell", "man_made": "stepwell", "wikidata": "Q12345"}},
+            {"id": 2, "type": "node", "lat": 24.001, "lon": 77.0,
+             "tags": {"name": "Another Temple", "amenity": "place_of_worship"}},
+            {"id": 3, "type": "node", "lat": 24.0005, "lon": 77.0,
+             "tags": {"name": "Nearby Town", "place": "town", "historic": "yes"}},
+        ]
+        with (patch.object(service.google, "nearby_sites", return_value=places) as search,
+              patch("discovery.osm_features", return_value=features)):
+            data = service.lookup_coordinates(point)
+        search.assert_called_once_with(point, discovery.COORDINATE_RADIUS)
+        self.assertEqual(data["unavailable"], [])
+        near, other = data["results"]
+        self.assertLess(near["details"]["meters"], other["details"]["meters"])
+        self.assertEqual(near["details"]["address"], "Google address")
+        self.assertEqual(near["details"]["osm"]["wikidata"], "Q12345")
+        self.assertEqual(other["item"]["record"]["name"], "Another Temple")
+        self.assertIsNone(other["item"]["google"])
+        self.assertEqual(other["details"]["osm"]["url"], "https://www.openstreetmap.org/node/2")
+        self.assertFalse(Path(discovery.REVIEWED_FILE).exists())
+        self.assertFalse(near["item"]["needs_source"])
+        service.decide(near["item"]["id"], True, categories=["stepwells"])
+        approved, = json.loads(Path(discovery.REVIEWED_FILE).read_text()).values()
+        self.assertEqual(approved["record"]["lat"], 24.0001)
+        self.assertEqual(approved["record"]["source_url"], "https://www.openstreetmap.org/node/1")
+        self.assertEqual(approved["record"]["google_place_id"], google_id)
+        self.assertNotIn("Google address", Path(discovery.REVIEWED_FILE).read_text())
+
+    def test_coordinate_lookup_returns_google_results_when_openstreetmap_is_unavailable(self):
+        service = discovery.Discovery(GooglePhotos("fixture"))
+        place = self.maps_place("ChIJ_StillAvailable", "Hill Fort")
+        with (patch.object(service.google, "nearby_sites", return_value=[place]),
+              patch("discovery.osm_sites_near", side_effect=OSError("unavailable"))):
+            data = service.lookup_coordinates((24.0, 77.0))
+        self.assertEqual(data["unavailable"], ["OpenStreetMap"])
+        self.assertEqual(data["results"][0]["details"]["meters"], 0)
+
+    def test_custom_google_query_samples_results_after_exclusions(self):
+        self.write("processed/forts of india.json", [
+            {"name": "Earlier listing", "lat": 25.0, "lng": 77.0, "place_id": "0x1:0x2"},
+        ])
+        merge_processed()
+        service = discovery.Discovery(GooglePhotos("fixture"))
+        query = "old Hindu temples in India"
+        places = [self.maps_place(f"ChIJ_Sample_{i}", f"Temple {i}", lat=24.0 + i / 100) for i in range(8)]
+        first = [
+            *places[:4],
+            self.maps_place("ChIJ_Existing_1", "Earlier listing", lat=25.0, cid="2"),
+            self.maps_place("ChIJ_Locality_1", "Temple Town", types=("locality", "political")),
+        ]
+        with (patch.object(service.google, "search_sites", side_effect=[(first, "next"), (places[4:], "")]) as search,
+              patch("discovery.random.sample", side_effect=lambda pool, size: pool[-size:][::-1] if size else [])):
+            service.scan(False, "", "Test District", maps=True, query=query)
+            sample = service.snapshot("", 1, google_only=True)["items"]
+            self.assertEqual([item["google"]["id"] for item in sample],
+                             [place["id"] for place in places[:2:-1]])
+            self.assertEqual(sample[0]["suggestions"], [])
+            self.assertFalse(Path(discovery.REVIEWED_FILE).exists())
+            service.decide(sample[0]["id"], False)
+            service.scan(False, "", "", maps=True, query=query)
+            sample = service.snapshot("", 1, google_only=True)["items"]
+            self.assertEqual([item["google"]["id"] for item in sample],
+                             [place["id"] for place in places[6:1:-1]])
+        self.assertEqual([call.args for call in search.call_args_list], [(query, ""), (query, "next")])
+        rejected, = json.loads(discovery.REJECTED_FILE.read_text()).values()
+        self.assertEqual(rejected["record"], {"google_place_id": "ChIJ_Sample_7"})
+
+    def test_google_search_joins_existing_source_and_keeps_only_id_on_dismissal(self):
+        Path("google_lists/stepwells.csv").touch()
+        self.write("external/osm stepwells.json", [
+            {"name": "Matched Stepwell", "lat": 24.0001, "lng": 77.0, "ext_id": "osm/node/123",
+             "source_label": "OpenStreetMap", "source_url": "https://www.openstreetmap.org/node/123"},
+        ])
+        merge_processed()
+        service = discovery.Discovery(GooglePhotos("fixture"))
+        first = [
+            self.maps_place("ChIJ_Matched123", "Matched Stepwell"),
+            self.maps_place("ChIJ_Dismiss123", "Far Stepwell", lat=24.2),
+        ]
+        with patch.object(service.google, "search_sites", return_value=(first, "")):
+            service.scan(False, "stepwells", "", maps=True)
+        cards = {item["record"]["name"]: item for item in service.snapshot("", 1, google_only=True)["items"]}
+        matched = cards["Matched Stepwell"]
+        self.assertFalse(matched["needs_source"])
+        self.assertEqual(matched["record"]["lat"], 24.0001)
+        self.assertEqual(matched["google"]["id"], "ChIJ_Matched123")
+        service.decide(cards["Far Stepwell"]["id"], False, known=True)
+        rejected, = json.loads(discovery.REJECTED_FILE.read_text()).values()
+        self.assertEqual(rejected["record"], {"google_place_id": "ChIJ_Dismiss123"})
+        service.decide(matched["id"], True, categories=["stepwells"])
+        mapped, = json.loads(discovery.ALL_PLACES.read_text())
+        self.assertEqual(mapped["ext_id"], "osm/node/123")
+        self.assertEqual(mapped["google_place_id"], "ChIJ_Matched123")
+
+    def test_google_only_link_publishes_and_can_be_moved_without_saving_google_details(self):
+        Path("google_lists/stepwells.csv").touch()
+        Path("google_lists/archaeological sites.csv").touch()
+        merge_processed()
+        service = discovery.Discovery(GooglePhotos("fixture"))
+        google_id = "ChIJ_Bookmark12"
+        with patch.object(service.google, "search_sites", return_value=(
+            [self.maps_place(google_id, "Old Stepwell")], "",
+        )):
+            service.scan(False, "", "", maps=True, query="old stepwells")
+            item, = service.snapshot("", 1, google_only=True)["items"]
+            with self.assertRaisesRegex(ValueError, "site name and coordinates"):
+                service.decide(item["id"], True, categories=["stepwells"])
+            service.decide(item["id"], True, categories=["stepwells", "archaeological sites"],
+                           save_link=True, label="  Stepwell to visit  ")
+            service.scan(False, "", "", maps=True, query="old stepwells")
+        self.assertEqual(service.snapshot("", 1, google_only=True)["items"], [])
+        record, = json.loads(discovery.ALL_PLACES.read_text())
+        self.assertEqual(set(record["categories"]), {"stepwells", "archaeological sites"})
+        self.assertEqual(record["name"], "Stepwell to visit")
+        self.assertEqual(record["google_place_id"], google_id)
+        self.assertIn(f"query_place_id={google_id}", record["url"])
+        self.assertIsNone(record["lat"])
+        self.assertNotIn("Old Stepwell", Path(discovery.REVIEWED_FILE).read_text())
+        result = service.edit_memberships(google_id, {"forts of india"}, {"stepwells"})
+        self.assertEqual(set(result["categories"]), {"forts of india", "archaeological sites"})
+
+    def test_openstreetmap_lookup_uses_the_matching_site_instead_of_a_nearer_different_name(self):
+        def feature(osm_id, name, lat):
+            return {"id": osm_id, "type": "node", "lat": lat, "lon": 77.0,
+                    "tags": {"name": name, "amenity": "place_of_worship"}}
+
+        data = {"elements": [feature(1, "Other Temple", 24.0), feature(2, "Sangameshwar Temple", 24.0003)]}
+        response = io.BytesIO(json.dumps(data).encode())
+        site = {"name": "Sangameshwar Temple (Old Temple)", "lat": 24.0, "lng": 77.0}
+        with patch("discovery.urllib.request.urlopen", return_value=response):
+            matched = discovery.find_osm_details(site)
+        self.assertEqual(matched["url"], "https://www.openstreetmap.org/node/2")
+        self.assertEqual(matched["point"], "24.0003, 77.0")
 
     def test_list_catalog_includes_empty_curated_lists(self):
         Path("google_lists/Buddhist sites outside India(1).csv").touch()
@@ -246,6 +518,52 @@ class DiscoveryTests(unittest.TestCase):
         catalog = json.loads(Path("processed/lists.json").read_text())
         self.assertEqual(catalog, ["buddhist sites outside india", "forts of india"])
         self.assertEqual(json.loads(discovery.ALL_PLACES.read_text()), [])
+
+    def test_list_edits_persist_across_rebuilds_without_editing_imports(self):
+        source = "external/osm forts.json"
+        site = {"name": "Hill Fort", "lat": 24, "lng": 77, "place_id": "0x1:0x2"}
+        self.write("processed/forts of india.json", [site])
+        self.write(source, [{**site, "place_id": None, "ext_id": "Q123", "eras": ["ancient"]}])
+        self.write("external/state protected monuments.json", [])
+        Path("google_lists/islamic tombs in india.csv").touch()
+        merge_processed()
+
+        service = discovery.Discovery()
+        with self.assertRaises(ValueError):
+            service.edit_memberships("0x1:0x2", {"unknown list"}, set())
+        self.assertFalse(Path(discovery.MEMBERSHIPS_FILE).exists())
+
+        update = service.edit_memberships(
+            "0x1:0x2", {"state protected monuments"}, {"forts of india", "osm forts"},
+        )
+        self.assertEqual(update, {"categories": ["state protected monuments"], "eras": ["ancient"]})
+        # A second tab can add a different list without restoring a removed membership.
+        service.edit_memberships("0x1:0x2", {"islamic tombs in india"}, set())
+        with patch("discovery.merge_processed", wraps=merge_processed) as rebuild:
+            service.edit_memberships("0x1:0x2", {"islamic tombs in india"}, {"forts of india"})
+            rebuild.assert_not_called()
+        merged, = merge_processed()
+        self.assertEqual(set(merged["categories"]), {"state protected monuments", "islamic tombs in india"})
+        self.assertEqual(merged["eras"], ["ancient", "late-medieval"])
+        self.assertEqual(json.loads(Path("processed/forts of india.json").read_text()), [site])
+        self.assertEqual(json.loads(Path(source).read_text())[0]["ext_id"], "Q123")
+
+    def test_site_without_memberships_can_be_restored_and_stays_out_of_queue(self):
+        Path("google_lists/stepwells.csv").touch()
+        site = {"name": "Hill Stepwell", "lat": 24.14, "lng": 77.05, "ext_id": "only"}
+        self.write("external/osm stepwells.json", [site])
+        self.write("processed/stepwells.json", [site])
+        merge_processed()
+        service = discovery.Discovery()
+
+        removed = service.edit_memberships("only", set(), {"osm stepwells", "stepwells"})
+        self.assertEqual(removed["categories"], [])
+        merged, = merge_processed()
+        self.assertEqual(merged["ext_id"], "only")
+        self.assertEqual(merged["categories"], [])
+        service.scan(False, "", "")
+        self.assertEqual(service.snapshot("stepwells", 1)["items"], [])
+        self.assertEqual(service.edit_memberships("only", {"stepwells"}, set())["categories"], ["stepwells"])
 
     @staticmethod
     def write(path, records):
