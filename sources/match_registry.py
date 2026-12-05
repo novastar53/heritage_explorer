@@ -17,8 +17,14 @@ place's* name and coordinates, so convert.py's merge unifies them into the
 existing record and the registry category simply tags it. Unmatched entries
 go to registries/<name>_unmatched.csv for later geocoding.
 
+With --village-fallback, unmatched rows whose village geolocates to exactly
+one place inside the row's district (admin-boundaries/IND.json polygons) are
+emitted at the village centre, tagged approx=village-centre. Ambiguous
+village names are still skipped.
+
 Usage:
     python sources/match_registry.py registries/tn_hrce_temples.csv --category "tn hrce temples"
+    python sources/match_registry.py registries/tn_hrce_temples.csv --category "tn hrce temples" --village-fallback
     python convert.py --merge-only
 """
 
@@ -38,6 +44,7 @@ from convert import atomic_write_json, haversine_m  # noqa: E402
 
 EXTERNAL_DIR = "external"
 VILLAGES_CACHE = os.path.join("registries", "tn_villages.json")
+PINCODES_CACHE = os.path.join("registries", "tn_pincodes.json")
 OVERPASS = ["https://overpass-api.de/api/interpreter",
             "https://overpass.kumi.systems/api/interpreter",
             "https://overpass.private.coffee/api/interpreter"]
@@ -122,26 +129,74 @@ def norm_place(name):
     return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9஀-௿ ]+", " ", (name or "").lower())).strip()
 
 
+# Registry district names that don't skeleton-match the boundary file's names.
+DISTRICT_ALIASES = {"tuticorin": "thoothukkudi"}
+
+
+def ring_contains(ring, x, y):
+    inside = False
+    j = len(ring) - 1
+    for i in range(len(ring)):
+        xi, yi = ring[i][0], ring[i][1]
+        xj, yj = ring[j][0], ring[j][1]
+        if (yi > y) != (yj > y) and x < (xj - xi) * (y - yi) / (yj - yi) + xi:
+            inside = not inside
+        j = i
+    return inside
+
+
+def inside_geometry(geometry, lng, lat):
+    polys = [geometry["coordinates"]] if geometry["type"] == "Polygon" else geometry["coordinates"]
+    return any(ring_contains(rings[0], lng, lat)
+               and not any(ring_contains(hole, lng, lat) for hole in rings[1:])
+               for rings in polys)
+
+
+def load_district_shapes(state="Tamil Nadu"):
+    """District polygons of the registry's state, for the village fallback."""
+    path = os.path.join("admin-boundaries", "IND.json")
+    if not os.path.exists(path):
+        return []
+    data = json.load(open(path, encoding="utf-8"))
+    region = next((r for r in data["regions"] if r["name"] == state), None)
+    shapes = []
+    for sub in (region or {}).get("subdivisions", []):
+        keys = {sk for t in norm_place(sub["name"]).split()
+                for sk in [skeleton(t)] if len(sk) >= 2}
+        shapes.append({"keys": keys, "bounds": sub["bounds"], "geometry": sub["geometry"]})
+    return shapes
+
+
+def district_shape(shapes, district):
+    nd = norm_place(district)
+    if not nd:
+        return None
+    keys = {sk for t in DISTRICT_ALIASES.get(nd, nd).split()
+            for sk in [skeleton(t)] if len(sk) >= 2}
+    return next((s for s in shapes if keys & s["keys"]), None)
+
+
+def overpass(query, label):
+    body = urllib.parse.urlencode({"data": query}).encode()
+    for attempt in range(6):
+        ep = OVERPASS[attempt % len(OVERPASS)]
+        try:
+            req = urllib.request.Request(ep, data=body, headers={"User-Agent": USER_AGENT})
+            with urllib.request.urlopen(req, timeout=660) as r:
+                return json.load(r)
+        except Exception as e:
+            print(f"  ⚠️  {label} fetch attempt {attempt + 1} failed: {e}")
+            time.sleep(30 * (attempt + 1))
+    sys.exit(f"❌ could not fetch {label} from Overpass")
+
+
 def fetch_villages(refresh=False):
     """OSM villages/towns/hamlets in TN, cached: [{name variants…, lat, lng}]."""
     if os.path.exists(VILLAGES_CACHE) and not refresh:
         return json.load(open(VILLAGES_CACHE, encoding="utf-8"))
     query = ('[out:json][timeout:600];area["name"="Tamil Nadu"]["admin_level"="4"]->.a;'
              'nwr["place"~"^(village|town|hamlet)$"](area.a);out center tags;')
-    body = urllib.parse.urlencode({"data": query}).encode()
-    data = None
-    for attempt in range(6):
-        ep = OVERPASS[attempt % len(OVERPASS)]
-        try:
-            req = urllib.request.Request(ep, data=body, headers={"User-Agent": USER_AGENT})
-            with urllib.request.urlopen(req, timeout=660) as r:
-                data = json.load(r)
-            break
-        except Exception as e:
-            print(f"  ⚠️  villages fetch attempt {attempt + 1} failed: {e}")
-            time.sleep(30 * (attempt + 1))
-    if data is None:
-        sys.exit("❌ could not fetch TN villages from Overpass")
+    data = overpass(query, "TN villages")
     villages = []
     for el in data.get("elements", []):
         tags = el.get("tags") or {}
@@ -162,6 +217,76 @@ def fetch_villages(refresh=False):
     return villages
 
 
+def fetch_pincodes(refresh=False):
+    """Pincode -> [lat, lng, n] centroid from OSM addr:postcode objects in TN."""
+    if os.path.exists(PINCODES_CACHE) and not refresh:
+        return json.load(open(PINCODES_CACHE, encoding="utf-8"))
+    query = ('[out:json][timeout:600];area["name"="Tamil Nadu"]["admin_level"="4"]->.a;'
+             'nwr["addr:postcode"~"^[0-9]{6}$"](area.a);out center tags;')
+    data = overpass(query, "TN pincodes")
+    points = defaultdict(list)
+    for el in data.get("elements", []):
+        pin = (el.get("tags") or {}).get("addr:postcode", "")
+        if el["type"] == "node":
+            lat, lng = el.get("lat"), el.get("lon")
+        else:
+            c = el.get("center") or {}
+            lat, lng = c.get("lat"), c.get("lon")
+        if lat is not None:
+            points[pin].append((lat, lng))
+    pincodes = {}
+    for pin, pts in points.items():
+        lats = sorted(p[0] for p in pts)
+        lngs = sorted(p[1] for p in pts)
+        mid = len(pts) // 2
+        pincodes[pin] = [lats[mid], lngs[mid], len(pts)]  # median resists outlier addresses
+    os.makedirs(os.path.dirname(PINCODES_CACHE), exist_ok=True)
+    atomic_write_json(PINCODES_CACHE, pincodes, compact=True)
+    print(f"fetched {len(pincodes)} TN pincodes -> {PINCODES_CACHE}")
+    return pincodes
+
+
+def geocode_missing_pincodes(pincodes, needed):
+    """Resolve cache misses via Nominatim, then Zippopotam (both free; the
+    Nominatim usage policy caps us at 1 request/second)."""
+    missing = sorted(p for p in set(needed) if p and p not in pincodes)
+    if not missing:
+        return pincodes
+    print(f"geocoding {len(missing)} pincodes missing from the OSM index…")
+    filled = 0
+    for i, pin in enumerate(missing):
+        loc = None
+        try:
+            url = ("https://nominatim.openstreetmap.org/search"
+                   f"?postalcode={pin}&countrycodes=in&format=json&limit=1")
+            req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                hits = json.load(r)
+            if hits:
+                loc = [float(hits[0]["lat"]), float(hits[0]["lon"]), 1]
+        except Exception as e:
+            print(f"  ⚠️  nominatim {pin}: {e}")
+        time.sleep(1.1)  # Nominatim usage policy: max 1 request per second
+        if loc is None:
+            try:
+                with urllib.request.urlopen(f"https://api.zippopotam.us/IN/{pin}", timeout=30) as r:
+                    places = json.load(r).get("places") or []
+                if places:
+                    loc = [float(places[0]["latitude"]), float(places[0]["longitude"]), 1]
+            except Exception:
+                pass  # 404 = pincode unknown to Zippopotam too
+            time.sleep(0.3)
+        if loc:
+            pincodes[pin] = loc
+            filled += 1
+        if (i + 1) % 50 == 0:
+            print(f"  … {i + 1}/{len(missing)} tried, {filled} resolved")
+            atomic_write_json(PINCODES_CACHE, pincodes, compact=True)
+    atomic_write_json(PINCODES_CACHE, pincodes, compact=True)
+    print(f"resolved {filled}/{len(missing)} missing pincodes -> {PINCODES_CACHE}")
+    return pincodes
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -172,13 +297,22 @@ def main():
     ap.add_argument("--id-col", default="temple_id")
     ap.add_argument("--min-tokens", type=int, default=1,
                     help="minimum distinctive tokens a registry name must have")
+    ap.add_argument("--village-fallback", action="store_true",
+                    help="place unmatched rows at their village centre when it geolocates unambiguously")
+    ap.add_argument("--pincode-fallback", action="store_true",
+                    help="place remaining rows at the OSM-derived pincode centroid; also disambiguates villages")
+    ap.add_argument("--fill-pincodes", action="store_true",
+                    help="geocode registry pincodes missing from the cache via Nominatim/Zippopotam first")
     ap.add_argument("--refresh-villages", action="store_true")
     args = ap.parse_args()
 
     places = json.load(open(os.path.join("processed", "all.json"), encoding="utf-8"))
     lat_min, lng_min, lat_max, lng_max = TN_BBOX
+    # approx= records are this tool's own earlier fallback placements — using
+    # them as match candidates would be circular (they'd pass as real coords)
     places = [p for p in places
-              if p.get("lat") and lat_min <= p["lat"] <= lat_max and lng_min <= p["lng"] <= lng_max]
+              if p.get("lat") and lat_min <= p["lat"] <= lat_max and lng_min <= p["lng"] <= lng_max
+              and "approx=" not in (p.get("tags") or "")]
 
     # token -> candidate places; skeleton tokens bridge Tamil/Latin scripts
     index = defaultdict(list)
@@ -192,12 +326,66 @@ def main():
     # village name -> [(lat, lng)], keyed by both normalized name and skeleton
     villages = fetch_villages(args.refresh_villages)
     village_index = defaultdict(list)
+    village_exact = defaultdict(list)
     for v in villages:
         keys = set(v["names"])
         for n in v["names"]:
+            village_exact[n].append((v["lat"], v["lng"]))
             keys |= {sk for sk in (skeleton(t) for t in n.split()) if len(sk) >= 3}
         for k in keys:
             village_index[k].append((v["lat"], v["lng"]))
+
+    with open(args.registry, encoding="utf-8") as f:
+        registry = list(csv.DictReader(f))
+
+    district_shapes = load_district_shapes() if (args.village_fallback or args.pincode_fallback) else []
+    pincodes = fetch_pincodes() if (args.pincode_fallback or args.fill_pincodes) else {}
+    if args.fill_pincodes:
+        pincodes = geocode_missing_pincodes(pincodes, (r.get("pincode", "") for r in registry))
+
+    def pin_centroid(row):
+        entry = pincodes.get(row.get("pincode", ""))
+        return (entry[0], entry[1]) if entry else None
+
+    def in_district(row, lat, lng):
+        shape = district_shape(district_shapes, row.get("district", ""))
+        if not shape:
+            return True
+        w, s, e, n = shape["bounds"]
+        return w <= lng <= e and s <= lat <= n and inside_geometry(shape["geometry"], lng, lat)
+
+    def fallback_location(row):
+        """(lat, lng, kind) for an unmatched row, or None. Village centre when
+        it geolocates unambiguously (the pincode breaks same-name ties), else
+        the pincode centroid. Both are verified against the row's district."""
+        vname = norm_place(row.get(args.village_col, ""))
+        cands = []
+        if vname:
+            cands = list(village_exact.get(vname, []))
+            if not cands:
+                for sk in (skeleton(t) for t in vname.split()):
+                    if len(sk) >= 3:
+                        cands.extend(village_index.get(sk, []))
+            cands = [(la, ln) for la, ln in cands if in_district(row, la, ln)]
+        if cands:
+            lat = sum(c[0] for c in cands) / len(cands)
+            lng = sum(c[1] for c in cands) / len(cands)
+            # several OSM objects may describe one village; a spread beyond
+            # ~1.5 km means genuinely different villages share the name
+            if not all(haversine_m(lat, lng, a, b) <= 1500 for a, b in cands):
+                pin = pin_centroid(row)
+                near_pin = [c for c in cands if pin and haversine_m(pin[0], pin[1], c[0], c[1]) <= 10000]
+                if near_pin:
+                    cands = near_pin
+                    lat = sum(c[0] for c in cands) / len(cands)
+                    lng = sum(c[1] for c in cands) / len(cands)
+            if all(haversine_m(lat, lng, a, b) <= 1500 for a, b in cands):
+                return lat, lng, "village-centre"
+        if args.pincode_fallback:
+            pin = pin_centroid(row)
+            if pin and in_district(row, pin[0], pin[1]):
+                return pin[0], pin[1], "pincode-centre"
+        return None
 
     # spatial grid of candidate places for the village-anchored pass
     CELL = 0.02  # ~2.2 km
@@ -214,9 +402,6 @@ def main():
                     if haversine_m(lat, lng, p["lat"], p["lng"]) <= radius_m:
                         out.append(i)
         return out
-
-    with open(args.registry, encoding="utf-8") as f:
-        registry = list(csv.DictReader(f))
 
     # First decide a match per registry row…
     decisions = []  # (row, best_i, via_village)
@@ -320,8 +505,30 @@ def main():
             })
             stats["matched"] += 1
         else:
-            stats["no-confident-match"] += 1
-            unmatched.append(row)
+            loc = fallback_location(row) if (args.village_fallback or args.pincode_fallback) else None
+            if loc is None:
+                stats["no-confident-match"] += 1
+                unmatched.append(row)
+                continue
+            lat, lng, kind = loc
+            reg_name = row.get(args.name_col, "")
+            where = "village centre" if kind == "village-centre" else "pincode area"
+            matched.append({
+                "name": reg_name,  # registry's own name; no mapped place to borrow
+                "lat": lat,
+                "lng": lng,
+                "url": f"https://www.google.com/maps?q={lat},{lng}",
+                "ext_id": row.get(args.id_col) or None,
+                "source_url": (f"https://hrce.tn.gov.in/hrcehome/index_temple.php?tid={row.get(args.id_col)}"
+                               if row.get(args.id_col) else "https://hrce.tn.gov.in/hrcehome/temple_list.php"),
+                "source_label": "TN HR&CE",
+                "note": ", ".join(x for x in (row.get(args.village_col), row.get("district")) if x)
+                        + f" — approximate location ({where})",
+                "tags": f"hrce_name={reg_name}; approx={kind}",
+                "eras": [],
+            })
+            stats["matched"] += 1
+            stats[f"matched-{kind}"] += 1
 
     os.makedirs(EXTERNAL_DIR, exist_ok=True)
     out = os.path.join(EXTERNAL_DIR, f"{args.category.strip().lower()}.json")
@@ -337,7 +544,9 @@ def main():
 
     total = len(registry)
     print(f"✅ matched {stats['matched']}/{total} ({100 * stats['matched'] / max(total, 1):.1f}%) -> {out}")
-    print(f"   by pass: village-anchored {stats['matched-village']}, name-only {stats['matched-name']}")
+    print(f"   by pass: village-anchored {stats['matched-village']}, name-only {stats['matched-name']}, "
+          f"village-centre fallback {stats['matched-village-centre']}, "
+          f"pincode-centre fallback {stats['matched-pincode-centre']}")
     print(f"   unmatched: {stats['no-confident-match']} (no confident match), "
           f"{stats['too-few-tokens']} (name too generic) -> {unmatched_file}")
     print("Now run: python convert.py --merge-only")
