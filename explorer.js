@@ -35,14 +35,16 @@ function safeUrl(u) {
   u = String(u == null ? '' : u).trim();
   return /^https?:\/\//i.test(u) ? u : null;
 }
-const { cleanName, distKm, loadSiteMedia } = SiteMedia;
+const { distKm, loadSiteMedia } = SiteMedia;
 function catColor(i) { return `hsl(${Math.round((i * 137.508 + 27) % 360)}, 54%, 39%)`; }
 
 const HEAT_COLORS = ['#b66cff', '#aa4cff', '#d446c5', '#ff596f', '#ff9a43', '#ffe278'];
 const HEAT_GRADIENT = Object.fromEntries(HEAT_COLORS.map((color, index) => [index / (HEAT_COLORS.length - 1), color]));
 
 // ---------- State ----------
-let allPlaces = [];
+let catalog;
+let includeOutside = false;
+let rebuildRequest = 0;
 let catColors = new Map();       // category -> color
 let catNames = [];
 let visibleSites = [];
@@ -72,6 +74,7 @@ const $ = id => document.getElementById(id);
 const displayMode = $('displayMode'), weightMode = $('weightMode');
 const radiusInput = $('radius'), blurInput = $('blur'), scaleInput = $('scale'), heatOpacity = $('heatOpacity');
 const searchInput = $('search'), nearKmSel = $('nearKm'), eraSel = $('eraSel');
+const searchScope = $('searchScope'), browseResults = $('browseResults');
 const favouritesSelect = $('favourites-list');
 let favouriteLists = [];
 let activeFavourites = null;
@@ -91,7 +94,7 @@ function parseUrlState() {
   const v = (p.get('v') || '').match(/^(\d+(?:\.\d+)?)\/(-?[\d.]+),(-?[\d.]+)$/);
   return {
     cats: p.has('cats') ? new Set(p.get('cats').split(',').filter(Boolean)) : null,
-    q: p.get('q') || '',
+    q: p.get('q') || '', outside: p.get('outside') === '1',
     era: p.get('era') || 'all',
     mode: p.get('mode') || 'markers',
     weight: p.get('weight') || 'uniform',
@@ -104,6 +107,12 @@ function parseUrlState() {
   };
 }
 const urlState = parseUrlState();
+includeOutside = urlState.outside;
+const returnContext = Catalogue.savedResults(new URLSearchParams(location.search).get('results'));
+if (returnContext?.near) {
+  userLoc = returnContext.near.point;
+  nearKmSel.value = returnContext.near.radius;
+}
 const adminFilter = createAdminFilter(urlState.geography, fit => {
   if (adminHighlight) map.removeLayer(adminHighlight);
   const geometry = adminFilter.geometry();
@@ -276,6 +285,7 @@ function syncUrl() {
   if (!isDefault) p.set('cats', [...selectedCats].join(','));
   const q = searchInput.value.trim();
   if (q) p.set('q', q);
+  if (q && includeOutside) p.set('outside', '1');
   if (eraSel.value !== 'all') p.set('era', eraSel.value);
   if (displayMode.value !== 'markers') p.set('mode', displayMode.value);
   if (weightMode.value !== 'uniform') p.set('weight', weightMode.value);
@@ -316,19 +326,17 @@ function weightOf(p) {
 }
 
 // ---------- Filtering ----------
-function getQuery() { return searchInput.value.trim().toLowerCase(); }
+function matchesFilters(site, inSubdivision, nearKm, era) {
+  if (activeFavourites
+    ? !activeFavourites.has(site.identity || Favourites.siteId(site)) && !activeFavourites.has(site.ext_id)
+    : !site.categories.some(category => selectedCats.has(category))) return false;
+  if (era !== 'all' && !(site.eras || ['unclassified']).includes(era)) return false;
+  if (nearKm && userLoc && distKm(userLoc.lat, userLoc.lng, site.lat, site.lng) > nearKm) return false;
+  return inSubdivision(site);
+}
 
-function filteredPlaces() {
-  const q = getQuery(), nearKm = Number(nearKmSel.value), era = eraSel.value;
-  const inSubdivision = adminFilter.predicate();
-  return allPlaces.filter(p => {
-    if (activeFavourites ? !activeFavourites.has(Favourites.siteId(p)) && !activeFavourites.has(p.ext_id)
-      : !p.categories.some(c => selectedCats.has(c))) return false;
-    if (era !== 'all' && !(p.eras || ['unclassified']).includes(era)) return false;
-    if (q && !(p.name || '').toLowerCase().includes(q)) return false;
-    if (nearKm && userLoc && distKm(userLoc.lat, userLoc.lng, p.lat, p.lng) > nearKm) return false;
-    return inSubdivision(p);
-  });
+function haveCoordinates(site) {
+  return Number.isFinite(site.lat) && Number.isFinite(site.lng);
 }
 
 function preferredCategory(site) {
@@ -354,7 +362,8 @@ function showMoreResults() {
     name.textContent = site.name || 'Unnamed site';
     const label = document.createElement('span');
     label.className = 'site-category';
-    label.textContent = category;
+    label.textContent = Catalogue.label(category);
+    if (site.preview && site.note && site.note.length <= 65) label.textContent += ' · ' + site.note;
     button.append(dot, name, label);
     button.addEventListener('click', () => {
       map.setView([site.lat, site.lng], Math.max(map.getZoom(), 13));
@@ -377,10 +386,55 @@ function fitSites() {
 
 $('moreResults').addEventListener('click', showMoreResults);
 $('fitSites').addEventListener('click', fitSites);
+searchScope.addEventListener('click', () => {
+  includeOutside = !includeOutside;
+  rebuild(includeOutside);
+});
+browseResults.addEventListener('click', () => {
+  syncUrl();
+  try {
+    const key = Catalogue.saveResults({
+      revision: catalog.revision, hash: location.hash,
+      indices: visibleSites.map(site => site._id),
+      packs: [...new Set(visibleSites.map(site => site._pack))],
+      near: userLoc && nearKmSel.value !== '0' ? { point: userLoc, radius: nearKmSel.value } : null,
+    });
+    location.href = 'viewer.html?' + new URLSearchParams({ results: key });
+  } catch {
+    $('count').textContent = 'Could not open these results. Check browser storage and try again.';
+  }
+});
 
 // ---------- Layer rebuild ----------
-function rebuild(fit) {
-  const pts = filteredPlaces();
+async function rebuild(fit) {
+  if (!catalog) return;
+  const turn = ++rebuildRequest;
+  const query = searchInput.value.trim();
+  const searching = Boolean(Catalogue.normalize(query));
+  browseResults.disabled = true;
+  searchScope.disabled = true;
+  $('count').textContent = searching ? 'Searching…' : 'Loading sites…';
+  let pts;
+  try {
+    const sites = searching ? await Catalogue.search(query)
+      : activeFavourites ? await Catalogue.byIdentity(activeFavourites) : await Catalogue.forLists(selectedCats);
+    if (turn !== rebuildRequest) return;
+    const mapped = sites.filter(haveCoordinates);
+    const inSubdivision = adminFilter.predicate();
+    const nearKm = Number(nearKmSel.value), era = eraSel.value;
+    const filtered = mapped.filter(site => matchesFilters(site, inSubdivision, nearKm, era));
+    const outside = mapped.length - filtered.length;
+    searchScope.hidden = !searching || (!includeOutside && !outside);
+    searchScope.disabled = false;
+    searchScope.textContent = includeOutside ? 'Use map filters' : 'Include ' + outside.toLocaleString() + ' outside filters';
+    pts = searching && includeOutside ? mapped : filtered;
+  } catch (error) {
+    if (turn === rebuildRequest) {
+      console.error(error);
+      $('count').textContent = 'Could not load sites. Try changing a filter or refreshing.';
+    }
+    return;
+  }
   visibleSites = pts;
 
   const heatPts = pts.map(p => [p.lat, p.lng, weightOf(p)]);
@@ -402,17 +456,12 @@ function rebuild(fit) {
   }));
   if (displayMode.value === 'markers') cluster.addTo(map);
 
-  const query = getQuery();
-  if (query) visibleSites.sort((a, b) => {
-    const first = a.name || '', second = b.name || '';
-    return Number(second.toLowerCase().startsWith(query)) - Number(first.toLowerCase().startsWith(query))
-      || first.localeCompare(second);
-  });
-  else visibleSites.sort((a, b) => Number(!a.name || PIN_LABEL.test(a.name)) - Number(!b.name || PIN_LABEL.test(b.name)));
+  if (!searching) visibleSites.sort((a, b) => Number(!a.name || PIN_LABEL.test(a.name))
+    - Number(!b.name || PIN_LABEL.test(b.name)) || a._id - b._id);
   $('siteResults').replaceChildren();
   showMoreResults();
   $('count').textContent = pts.length ? `${pts.length.toLocaleString()} matching` : 'No matching sites';
-  $('fitSites').disabled = !pts.length;
+  $('fitSites').disabled = browseResults.disabled = !pts.length;
   buildLegend();
 
   if (fit) fitSites();
@@ -447,7 +496,7 @@ function buildLegend() {
   } else {
     const shown = [...new Set(visibleSites.map(preferredCategory))].sort((a, b) => a.localeCompare(b));
     const rows = shown.slice(0, 7).map(c =>
-      `<div class="cat-row"><span class="dot" style="background:${catColors.get(c)}"></span>${escapeHtml(c)}</div>`).join('');
+      `<div class="cat-row"><span class="dot" style="background:${catColors.get(c)}"></span>${escapeHtml(Catalogue.label(c))}</div>`).join('');
     const more = shown.length > 7 ? `<p class="cat-count">+${shown.length - 7} more lists</p>` : '';
     box.innerHTML = `<summary>List colours</summary>${rows}${more}`;
   }
@@ -456,16 +505,17 @@ function buildLegend() {
 // ---------- Category panel ----------
 function buildCatPanel() {
   const panel = $('catPanel');
-  const counts = new Map();
-  for (const place of allPlaces) {
-    for (const category of place.categories) counts.set(category, (counts.get(category) || 0) + 1);
-  }
-  const rows = catNames.map(c => {
-    return `<label class="cat-row"><input type="checkbox" data-cat="${escapeHtml(c)}"${selectedCats.has(c) ? ' checked' : ''}>
-      <span class="dot" style="background:${catColors.get(c)}"></span>${escapeHtml(c)} <span class="cat-count">${counts.get(c).toLocaleString()}</span></label>`;
+  const groups = ['Curated collections', 'Public datasets'].map(group => {
+    const items = catalog.lists.filter(item => item.group === group && item.key && item.mapped)
+      .sort((a, b) => a.label.localeCompare(b.label));
+    if (!items.length) return '';
+    const rows = items.map(({ key, label, mapped }) =>
+      `<label class="cat-row"><input type="checkbox" data-cat="${escapeHtml(key)}"${selectedCats.has(key) ? ' checked' : ''}>
+      <span class="dot" style="background:${catColors.get(key)}"></span>${escapeHtml(label)} <span class="cat-count">${mapped.toLocaleString()}</span></label>`).join('');
+    return `<fieldset class="category-group"><legend>${group}</legend>${rows}</fieldset>`;
   }).join('');
   panel.innerHTML = `<div class="cat-links"><button id="catAll" type="button">Select all</button>
-    <button id="catNone" type="button">Select none</button></div>${rows}`;
+    <button id="catNone" type="button">Select none</button></div>${groups}`;
 
   panel.querySelectorAll('input[type=checkbox]').forEach(cb => {
     cb.addEventListener('change', () => {
@@ -508,7 +558,7 @@ weightMode.addEventListener('change', () => { if (displayMode.value === 'heat') 
 
 function updateHeat() {
   if (!heatLayer) return;
-  const pts = filteredPlaces().map(p => [p.lat, p.lng, weightOf(p)]);
+  const pts = visibleSites.map(p => [p.lat, p.lng, weightOf(p)]);
   map.removeLayer(heatLayer);
   heatLayer = L.heatLayer(pts, heatOptions(pts.length));
   if (displayMode.value === 'heat') { heatLayer.addTo(map); setHeatOpacity(); }
@@ -523,17 +573,24 @@ eraSel.addEventListener('change', () => rebuild(false));
 let searchTimer = null;
 searchInput.addEventListener('input', () => {
   clearTimeout(searchTimer);
+  rebuildRequest++;
+  browseResults.disabled = searchScope.disabled = true;
+  includeOutside = false;
   searchTimer = setTimeout(() => rebuild(false), 150);
 });
-nearKmSel.addEventListener('change', () => {
+function updateNearCircle() {
   if (nearCircle) { map.removeLayer(nearCircle); nearCircle = null; }
   const km = Number(nearKmSel.value);
   if (km && userLoc) {
     nearCircle = L.circle([userLoc.lat, userLoc.lng], { radius: km * 1000,
       color: '#1976d2', weight: 1.5, dashArray: '4 4', fillOpacity: 0.05 }).addTo(map);
   }
+}
+nearKmSel.addEventListener('change', () => {
+  updateNearCircle();
   rebuild(false);
 });
+updateNearCircle();
 
 $('locateBtn').addEventListener('click', () => {
   if (!navigator.geolocation) { alert('Geolocation is not supported by this browser.'); return; }
@@ -559,8 +616,8 @@ $('darkBtn').addEventListener('click', () => {
   syncUrl();
 });
 
-// ---------- Details panel (Wikipedia + Wikimedia Commons, no API key) ----------
-function renderDetails(p, info) {
+// ---------- Site details ----------
+function renderDetails(p, info, photos) {
   let html = '';
   const mapsUrl = safeUrl(p.url), srcUrl = safeUrl(p.source_url);
   if (mapsUrl || srcUrl) {
@@ -576,62 +633,91 @@ function renderDetails(p, info) {
     if (page) html += `<a href="${escapeHtml(page)}" target="_blank" rel="noopener">Read on Wikipedia ↗</a>`;
   }
 
-  // Google Maps photos take precedence; Wikipedia/Commons fill in otherwise.
-  const g = info.gphotos || [];
-  if (g.length) {
-    html += `<div class="legend-title" style="margin-top:14px">Photos</div><div class="photo-grid">`
-      + g.map(ph =>
-          `<figure class="google-photo"><a href="api/photo?ref=${encodeURIComponent(ph.ref)}&w=1600" target="_blank" rel="noopener">`
-          + `<img loading="lazy" src="api/photo?ref=${encodeURIComponent(ph.ref)}&w=500" alt=""></a>`
-          + '<figcaption class="photo-credit"></figcaption></figure>').join('')
-      + `</div>`;
-  } else if (info.photos.length) {
-    const wiki_photos = info.photos
-      .map(ph => ({ href: safeUrl(ph.page || ph.full), thumb: safeUrl(ph.thumb) }))
-      .filter(ph => ph.href && ph.thumb);
-    if (wiki_photos.length) {
-      html += `<div class="legend-title" style="margin-top:14px">Photos</div><div class="photo-grid">`
-        + wiki_photos.map(ph =>
-            `<a href="${escapeHtml(ph.href)}" target="_blank" rel="noopener"><img loading="lazy" src="${escapeHtml(ph.thumb)}" alt=""></a>`).join('')
-        + `</div><div class="photo-credit">Photos from Wikimedia Commons — click to view the file page.</div>`;
-    }
+  const body = $('detailsBody');
+  body.innerHTML = html;
+  const title = document.createElement('h3');
+  title.className = 'legend-title sidebar-photos-title';
+  title.textContent = 'Photos';
+  const grid = document.createElement('div');
+  grid.className = 'photo-grid';
+  const empty = document.createElement('p');
+  empty.className = 'photo-credit';
+  empty.textContent = 'No sourced photos available for this site.';
+  empty.hidden = Boolean(photos.length);
+  body.append(title, grid, empty);
+  for (const photo of photos) {
+    const figure = document.createElement('figure');
+    const link = document.createElement('a');
+    link.href = photo.page || photo.full;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    const image = document.createElement('img');
+    image.loading = 'lazy';
+    image.alt = photo.name;
+    image.addEventListener('error', () => {
+      figure.remove();
+      empty.hidden = Boolean(grid.childElementCount);
+    }, { once: true });
+    image.src = photo.thumb;
+    const credit = document.createElement('figcaption');
+    credit.className = 'photo-credit';
+    credit.append(SiteMedia.photoCredit(photo));
+    link.append(image);
+    figure.append(link, credit);
+    grid.append(figure);
   }
-  if (!info.wiki && !g.length && !info.photos.length) {
-    html += `<p style="color:#999">No Wikipedia article or photos found for “${escapeHtml(cleanName(p.name))}” — see the map below or the Google Maps link above.</p>`;
+}
+
+function setDetailsMap(site) {
+  const frame = $('detailsMapFrame');
+  const embed = site ? SiteMedia.satelliteMapUrl(site, true) : '';
+  $('detailsMap').hidden = !embed;
+  if (embed) {
+    frame.title = 'Google Maps satellite view of ' + (site.name || 'Unnamed site');
+    frame.src = embed;
+  } else {
+    frame.removeAttribute('src');
   }
-  // Interactive Google Map of the exact spot (keyless embed). The Layers
-  // button on it switches to Satellite/3D; the marker pins the place.
-  html += `<div class="legend-title" style="margin-top:14px">Map view</div>`
-    + `<iframe class="map-embed" loading="lazy" allowfullscreen referrerpolicy="no-referrer-when-downgrade"`
-    + ` src="https://www.google.com/maps?q=${p.lat},${p.lng}&z=18&hl=en&output=embed"></iframe>`
-    + `<div class="photo-credit">Interactive Google Map — use the Layers button for Satellite view.</div>`;
-  $('detailsBody').innerHTML = html;
-  $('detailsBody').querySelectorAll('.google-photo .photo-credit').forEach((credit, index) => {
-    credit.append(SiteMedia.googlePhotoCredit(g[index].authors));
-  });
 }
 
 let detailRequest = 0;
 let detailsTrigger;
+let detailsMediaController;
 
 async function openDetails(p, trigger) {
   const request = ++detailRequest;
-  detailsSiteId = Favourites.siteId(p);
+  detailsMediaController?.abort();
+  setDetailsMap(p);
+  detailsSiteId = '';
   detailsTrigger = trigger;
   const panel = $('detailsPanel');
   panel.inert = false;
   panel.setAttribute('aria-hidden', 'false');
   panel.classList.add('open');
+  panel.scrollTop = 0;
+  $('detailsHeading').textContent = p.name || 'Unnamed site';
+  $('detailsPost').replaceChildren();
+  $('detailsNearby').replaceChildren();
+  $('detailsBody').textContent = 'Loading details and photos…';
+  if (trigger) $('detailsClose').focus({ preventScroll: true });
+  try {
+    p = await Catalogue.fullSite(p);
+  } catch {
+    if (request === detailRequest) $('detailsBody').textContent = 'Could not load site details. Open the site again to retry.';
+    return;
+  }
+  if (request !== detailRequest) return;
+  detailsSiteId = Favourites.siteId(p);
   const chips = p.categories.map(c =>
-    `<span class="chip" style="background:${catColors.get(c) || '#888'}">${escapeHtml(c)}</span>`).join('');
+    `<span class="chip" style="background:${catColors.get(c) || '#888'}">${escapeHtml(Catalogue.label(c))}</span>`).join('');
   const note = p.note ? `<div class="popup-note">${escapeHtml(p.note)}</div>` : '';
   const selectedList = preferredCategory(p);
-  const viewer = new URLSearchParams({
-    list: favouritesSelect.value ? Favourites.prefix + favouritesSelect.value : selectedList, site: p.pid || p.ext_id || p.lat.toFixed(4) + ',' + p.lng.toFixed(4),
-  });
+  const ownList = favouritesSelect.value && (activeFavourites?.has(detailsSiteId) || activeFavourites?.has(p.ext_id));
+  const viewer = Catalogue.siteHref(p, ownList ? Favourites.prefix + favouritesSelect.value : selectedList);
   $('detailsHeading').innerHTML =
     `<h2 class="popup-name">${escapeHtml(p.name || 'Unnamed site')}</h2>${chips}${note}
-     <p><a href="viewer.html?${escapeHtml(viewer.toString())}">Open in Site Viewer</a></p>`;
+     <p><a href="${escapeHtml(viewer)}">Open in Site Viewer</a></p>`;
+  Catalogue.nearbyPanel($('detailsNearby'), p);
   $('detailsPost').replaceChildren(SitePost.button(p, selectedList));
   const save = document.createElement('button');
   save.id = 'detailsFavourite';
@@ -640,19 +726,27 @@ async function openDetails(p, trigger) {
   save.hidden = !favouritesEnabled || !detailsSiteId;
   save.addEventListener('click', () => Favourites.open(Favourites.siteId(p)));
   $('detailsPost').append(save);
-  $('detailsBody').innerHTML = `<p style="color:#999">Loading details and photos…</p>`;
-  if (trigger) $('detailsClose').focus({ preventScroll: true });
-
-  const info = await loadSiteMedia(p, undefined, { includeBoth: true });
-  if (request !== detailRequest) return;
-  SitePost.update(p, info);
-  renderDetails(p, info);
+  const controller = new AbortController();
+  detailsMediaController = controller;
+  try {
+    const info = await loadSiteMedia(p, controller.signal, { includeBoth: true, includeNearby: true });
+    if (request !== detailRequest) return;
+    const photos = SiteMedia.galleryPhotos(p, info);
+    SitePost.update(p, info, photos);
+    renderDetails(p, info, photos);
+  } catch (error) {
+    if (request !== detailRequest) return;
+    console.error('Could not load site photos', error);
+    $('detailsBody').textContent = 'Could not load site photos. Open the site again to retry.';
+  }
 }
 
 function closeDetails() {
   const panel = $('detailsPanel');
   if (!panel.classList.contains('open')) return;
   detailRequest++;
+  detailsMediaController?.abort();
+  setDetailsMap();
   panel.classList.remove('open');
   panel.setAttribute('aria-hidden', 'true');
   panel.inert = true;
@@ -665,8 +759,6 @@ document.addEventListener('keydown', e => {
 });
 
 // ---------- Load data ----------
-const dataFile = 'processed/all.json?v=2';
-
 // Era options come from eras.json (written by convert.py, in chronological
 // order). Fall back to keys found in the data itself, and hide the filter
 // entirely for old data files without eras.
@@ -681,24 +773,12 @@ function buildEraOptions(eras) {
   if ([...eraSel.options].some(o => o.value === urlState.era)) eraSel.value = urlState.era;
 }
 
-Promise.all([
-  fetch(dataFile, { cache: 'no-cache' }).then(r => {
-    if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    return r.json();
-  }),
-  fetch('processed/eras.json').then(r => r.ok ? r.json() : []).catch(() => []),
-])
-  .then(([data, eras]) => {
-    allPlaces = data.filter(p => Number.isFinite(p.lat) && Number.isFinite(p.lng));
-    for (const site of allPlaces) site.categories = (site.categories || []).filter(Favourites.isPublicList);
-    catNames = [...new Set(allPlaces.flatMap(p => p.categories))].sort((a, b) => a.localeCompare(b));
-    catNames.forEach((c, i) => catColors.set(c, catColor(i)));
-
-    // URL state: restore categories, search, era and control values.
-    // Bulk OSM categories are default-off — they add tens of thousands of
-    // markers; enable them from the category panel when needed.
-    const nonBulk = catNames.filter(c => !c.startsWith('osm '));
-    defaultCats = new Set(nonBulk.length ? nonBulk : catNames);
+Catalogue.manifest()
+  .then(data => {
+    catalog = data;
+    catNames = data.lists.filter(item => item.key && item.mapped).map(item => item.key);
+    catNames.forEach((name, i) => catColors.set(name, catColor(i)));
+    defaultCats = new Set(data.lists.filter(item => item.mapped && item.default).map(item => item.key));
     const wanted = urlState.cats ? catNames.filter(c => urlState.cats.has(c)) : [...defaultCats];
     wanted.forEach(c => selectedCats.add(c));
     searchInput.value = urlState.q;
@@ -708,17 +788,13 @@ Promise.all([
     [['r', radiusInput], ['b', blurInput], ['s', scaleInput], ['o', heatOpacity]].forEach(([k, el]) => {
       if (urlState.sliders[k] !== null && !isNaN(Number(urlState.sliders[k]))) el.value = urlState.sliders[k];
     });
-    if (!eras.length) {
-      const keys = [...new Set(allPlaces.flatMap(p => p.eras || []))];
-      eras = keys.map(k => ({ key: k, label: k }));
-    }
-    buildEraOptions(eras);
+    buildEraOptions(data.eras);
 
     buildCatPanel();
     rebuild(false);
   })
   .catch(err => {
-    console.error('Failed to load data file', dataFile, err);
+    console.error('Failed to load the site catalogue', err);
     $('count').textContent = 'Could not load the site list.';
   });
 

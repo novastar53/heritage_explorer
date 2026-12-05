@@ -119,19 +119,25 @@
   @media (max-width: 29rem) {
     .toolbar > label { flex-basis: 100%; }
   }
+.nearby-panel summary { cursor: pointer; font-weight: 650; }
+.nearby-options { display: flex; flex-wrap: wrap; gap: .65rem; margin: .55rem 0; }
+.nearby-options label { display: grid; min-width: 0; max-width: 100%; }
+.nearby-options select { max-width: 100%; }
+.nearby-panel li { margin-bottom: .25rem; }
 </style>
 <link rel="stylesheet" href="site-post.css?v=3">
-<script src="site-media.js?v=5" defer></script>
+<script src="site-media.js?v=6" defer></script>
 <script src="site-post.js?v=5" defer></script>
 <script src="favourites.js?v=2" defer></script>
-<script src="viewer.js?v=8" defer></script>
+<script src="catalogue.js?v=1" defer></script>
+<script src="viewer.js?v=10" defer></script>
 <link rel="stylesheet" href="favourites.css?v=1">
 </head>
 <body>
 <header class="shell top">
   <a class="home" href="index.html">Heritage Explorer</a>
   <nav aria-label="Explorer navigation">
-    <a href="explorer.html">Map explorer</a>
+    <a id="return-to-map" href="explorer.html">Map explorer</a>
     <button type="button" data-favourites-account hidden>My favourites</button>
   </nav>
 </header>
@@ -191,6 +197,7 @@
         <p class="credit" id="coordinates"></p>
       </section>
     </div>
+    <div class="panel nearby-panel" id="site-nearby" hidden></div>
     <div class="notes">
       <section class="panel" id="background" aria-labelledby="background-label" hidden>
         <h3 id="background-label">Background</h3>

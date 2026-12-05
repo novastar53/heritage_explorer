@@ -13,15 +13,24 @@ const listFilter = byId('list-filter');
 const listOptions = byId('list-options');
 const saveLists = byId('save-lists');
 const unlisted = ':unlisted';
-const sitesByList = new Map();
+const mapResults = ':map-results';
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
-let places = [];
+
 let favouritesState = { available: false, lists: [] };
-const initialList = new URLSearchParams(location.search).get('list');
+const initialParams = new URLSearchParams(location.search);
+const initialList = initialParams.get('list');
+const resultKey = initialParams.get('results');
+const snapshot = Catalogue.savedResults(resultKey);
 let pendingPrivateList = initialList?.startsWith(Favourites.prefix) ? initialList : null;
-let sitesById = new Map();
-let curatedLists = [];
+let catalog;
 let editableLists;
+let listRequest = 0;
+let resultDeck;
+const back = byId('return-to-map');
+if (snapshot) {
+  back.href = 'explorer.html?' + new URLSearchParams({ results: resultKey }) + snapshot.hash;
+  back.textContent = 'Return to map results';
+}
 let listChoices = [];
 let savingLists = false;
 let eraLabels = new Map();
@@ -30,7 +39,6 @@ let position = 0;
 let mediaController;
 let gallery = [];
 let photoPosition = 0;
-const satelliteZoom = '21';
 
 async function getJson(path) {
   const response = await fetch(path, { cache: 'no-cache' });
@@ -98,15 +106,11 @@ function renderDetails(site, hasPoint) {
     const view = '17/' + site.lat.toFixed(6) + ',' + site.lng.toFixed(6);
     const state = new URLSearchParams({ v: view });
     if (list.value.startsWith(Favourites.prefix)) state.set('favourites', list.value.slice(Favourites.prefix.length));
-    else state.set('cats', list.value);
+    else state.set('cats', site.categories.includes(list.value) ? list.value : site.categories[0]);
     if (site.name?.trim()) state.set('q', site.name.trim());
     links.append(makeLink('Show in Explorer', 'explorer.html#' + state));
   }
-  const satelliteUrl = hasPoint
-    ? 'https://www.google.com/maps/@?' + new URLSearchParams({
-      api: '1', map_action: 'map', center: site.lat + ',' + site.lng, zoom: satelliteZoom, basemap: 'satellite',
-    })
-    : '';
+  const satelliteUrl = SiteMedia.satelliteMapUrl(site);
   const locationLink = makeLink(satelliteUrl ? 'Open satellite view in Google Maps' : 'Open in Google Maps',
     satelliteUrl || safeUrl(site.url));
   const sourceLink = makeLink(site.source_label ? 'Source · ' + site.source_label : 'Open source',
@@ -118,7 +122,7 @@ function renderDetails(site, hasPoint) {
 function renderLists(site) {
   const identity = siteIdentifier(site);
   const saved = favouritesState.lists.filter(list => list.siteIds.includes(identity) || list.siteIds.includes(site.ext_id));
-  const names = [...new Set([...(site.categories || []), ...saved.map(list => list.name)])];
+  const names = [...new Set([...(site.categories || []).map(Catalogue.label), ...saved.map(item => item.name)])];
   byId('site-lists').replaceChildren(...names.map(name => {
     const item = document.createElement('li');
     item.textContent = name;
@@ -132,7 +136,7 @@ function chooseLists() {
   const site = deck[position];
   const existing = new Set(site.categories || []);
   const names = [...new Set([...existing, ...editableLists])];
-  names.sort((a, b) => Number(existing.has(b)) - Number(existing.has(a)) || collator.compare(a, b));
+  names.sort((a, b) => Number(existing.has(b)) - Number(existing.has(a)) || collator.compare(Catalogue.label(a), Catalogue.label(b)));
   listChoices = names.map(name => {
     const row = document.createElement('label');
     row.className = 'list-option';
@@ -140,7 +144,7 @@ function chooseLists() {
     box.type = 'checkbox';
     box.value = name;
     box.checked = box.defaultChecked = existing.has(name);
-    row.append(box, document.createTextNode(name));
+    row.append(box, document.createTextNode(Catalogue.label(name)));
     return { row, box };
   });
   listOptions.replaceChildren(...listChoices.map(({row}) => row));
@@ -157,7 +161,7 @@ function filterLists() {
   const query = listFilter.value.trim().toLowerCase();
   let matches = 0;
   for (const {row, box} of listChoices) {
-    row.hidden = !box.value.toLowerCase().includes(query);
+    row.hidden = !Catalogue.label(box.value).toLowerCase().includes(query) && !box.value.toLowerCase().includes(query);
     if (!row.hidden) matches += 1;
   }
   byId('list-no-matches').hidden = matches > 0;
@@ -188,12 +192,15 @@ async function saveMemberships(event) {
     const currentList = list.value;
     site.categories = result.categories;
     site.eras = result.eras;
-    buildLists();
-    const sameList = site.categories.includes(currentList) || (currentList === unlisted && !site.categories.length);
-    list.value = sameList ? currentList : (site.categories[0] || unlisted);
     listEditor.close();
-    if (sameList) showSite(false);
-    else selectList(site);
+    Catalogue.reset();
+    catalog = await Catalogue.manifest();
+    buildLists();
+    const keepList = currentList === mapResults || currentList.startsWith(Favourites.prefix)
+      || site.categories.includes(currentList) || (currentList === unlisted && !site.categories.length);
+    list.value = keepList ? currentList : (site.categories[0] || unlisted);
+    if (currentList === mapResults) showSite(false);
+    else await selectList(siteIdentifier(site));
     byId('lists-status').textContent = 'List memberships saved.';
   } catch (error) {
     byId('list-edit-error').textContent = error.message || 'Unable to save list changes.';
@@ -220,11 +227,7 @@ function renderMap(site, hasPoint) {
   }
 
   frame.title = 'Google Maps satellite view of ' + displayName(site);
-  const point = site.lat + ',' + site.lng;
-  // Use the same keyless Google Maps embed as the Explorer's details panel.
-  const embed = 'https://www.google.com/maps?' + new URLSearchParams({
-    q: point, ll: point, t: 'k', z: satelliteZoom, output: 'embed',
-  });
+  const embed = SiteMedia.satelliteMapUrl(site, true);
   if (frame.getAttribute('src') !== embed) frame.src = embed;
 }
 
@@ -260,19 +263,7 @@ function showPhoto() {
   byId('photo-next').disabled = photoPosition === gallery.length - 1;
   byId('photo-position').textContent = (photoPosition + 1) + ' of ' + gallery.length;
 
-  const credit = byId('photo-credit');
-  credit.replaceChildren();
-  if (photo.google) {
-    credit.append(SiteMedia.googlePhotoCredit(photo.authors));
-    if (photo.nearby) {
-      const { name, distance_m, source_url } = photo.nearby;
-      const label = name + ' (' + distance_m.toLocaleString() + ' m away)';
-      credit.append(' · Nearby spot · ', makeLink(label, safeUrl(source_url)) || label);
-    }
-  } else {
-    if (photo.artist) credit.append(photo.artist + ' · ');
-    credit.append(makeLink(photo.license || 'Photo source', photo.page || photo.full));
-  }
+  byId('photo-credit').replaceChildren(SiteMedia.photoCredit(photo));
 }
 
 function movePhoto(delta) {
@@ -343,14 +334,14 @@ function showSite(refreshMedia = true) {
   next.disabled = position >= deck.length - 1;
   randomize.disabled = deck.length < 2;
   if (!site) {
-    status.textContent = list.value ? 'This list has no mapped sites yet.' : 'There are no heritage lists to browse.';
+    status.textContent = list.value ? 'This list has no sites yet.' : 'There are no heritage lists to browse.';
     return;
   }
 
   byId('lists-status').textContent = '';
   byId('save-favourite').hidden = !favouritesState.available || !siteIdentifier(site);
   byId('site-name').textContent = displayName(site);
-  const postList = list.value.startsWith(Favourites.prefix) ? site.categories?.[0] : list.value;
+  const postList = site.categories?.includes(list.value) ? list.value : site.categories?.[0];
   byId('site-post-action').replaceChildren(SitePost.button(site, postList));
   byId('progress').max = deck.length;
   byId('progress').value = position + 1;
@@ -362,15 +353,61 @@ function showSite(refreshMedia = true) {
   if (refreshMedia) {
     renderMap(site, hasPoint);
     renderMedia(site);
+    const nearby = byId('site-nearby');
+    nearby.hidden = !hasPoint;
+    Catalogue.nearbyPanel(nearby, site);
   }
 }
 
-function selectList(siteToKeep = null) {
-  const sameSite = siteToKeep === deck[position];
-  deck = [...(sitesByList.get(list.value) || [])];
-  const index = deck.indexOf(siteToKeep);
-  position = Math.max(0, index);
-  showSite(!sameSite || index < 0);
+function showLoading() {
+  mediaController?.abort();
+  deck = [];
+  position = 0;
+  previous.disabled = next.disabled = randomize.disabled = true;
+  viewer.hidden = byId('counter').hidden = true;
+  status.hidden = false;
+  status.textContent = 'Loading heritage sites…';
+  retry.hidden = true;
+}
+
+async function selectList(wantedId = '', followMovedSite = false) {
+  const turn = ++listRequest;
+  const key = list.value;
+  showLoading();
+  try {
+    let records;
+    if (key === mapResults) {
+      resultDeck ||= await Catalogue.resultSites(snapshot);
+      records = [...resultDeck];
+    } else if (key.startsWith(Favourites.prefix)) {
+      const member = favouritesState.lists.find(item => Favourites.prefix + item.id === key);
+      records = member ? await Catalogue.byIdentity(new Set(member.siteIds)) : [];
+    } else {
+      records = await Catalogue.forLists(new Set([key === unlisted ? '' : key]));
+    }
+    if (turn !== listRequest) return;
+    if (followMovedSite && wantedId && key !== mapResults && !key.startsWith(Favourites.prefix)
+        && !records.some(site => siteIdentifier(site) === wantedId || site.ext_id === wantedId)) {
+      const [site] = await Catalogue.byIdentity(new Set([wantedId]));
+      if (turn !== listRequest) return;
+      const destination = site && (site.categories[0] || unlisted);
+      if (destination && destination !== key && hasList(destination)) {
+        list.value = destination;
+        return selectList(wantedId);
+      }
+    }
+    deck = records;
+    if (key !== mapResults) deck.sort((a, b) => collator.compare(displayName(a), displayName(b)));
+    position = Math.max(0, deck.findIndex(site => siteIdentifier(site) === wantedId || site.ext_id === wantedId));
+    showSite();
+  } catch (error) {
+    if (turn !== listRequest) return;
+    console.error(error);
+    status.textContent = key === mapResults && snapshot?.revision !== catalog.revision
+      ? 'These map results have expired. Return to the map and open them again.'
+      : 'Could not load this collection.';
+    retry.hidden = false;
+  }
 }
 
 function move(delta) {
@@ -396,85 +433,79 @@ function shuffle() {
 }
 
 function buildLists() {
-  sitesByList.clear();
-  for (const name of new Set([...curatedLists, ...(editableLists || [])])) sitesByList.set(name, []);
-  const unlistedSites = [];
-  places.sort((a, b) => collator.compare(displayName(a), displayName(b)));
-  for (const site of places) {
-    if (!site.categories?.length) unlistedSites.push(site);
-    for (const name of new Set(site.categories || [])) {
-      if (!sitesByList.has(name)) sitesByList.set(name, []);
-      sitesByList.get(name).push(site);
-    }
-  }
-
+  const selected = list.value;
   list.replaceChildren();
-  for (const saved of favouritesState.lists) {
-    const members = [...new Set(saved.siteIds.map(id => sitesById.get(id)).filter(Boolean))];
-    sitesByList.set(Favourites.prefix + saved.id, members);
+  if (snapshot || resultKey) {
+    const count = snapshot ? ' (' + snapshot.indices.length.toLocaleString() + ')' : '';
+    list.append(new Option('Map results' + count, mapResults));
   }
-  const privateNames = new Map(favouritesState.lists.map(saved => [Favourites.prefix + saved.id, saved.name]));
-  const curatedNames = new Set(curatedLists);
-  for (const [label, names] of [
-    ['Curated lists', curatedLists],
-    ['Source lists', [...sitesByList.keys()].filter(name => !curatedNames.has(name) && !privateNames.has(name))],
-    ['My favourites', [...privateNames.keys()]],
-  ]) {
-    if (!names.length) continue;
-    const group = document.createElement('optgroup');
-    group.label = label;
-    for (const name of names.sort(collator.compare)) {
-      const count = sitesByList.get(name).length.toLocaleString();
-      group.append(new Option((privateNames.get(name) || name) + ' (' + count + ')', name));
+  for (const group of ['Curated collections', 'Public datasets', 'My favourites']) {
+    const entries = group === 'My favourites'
+      ? favouritesState.lists.map(item => [Favourites.prefix + item.id, item.name, item.siteIds.length])
+      : catalog.lists.filter(item => item.group === group && item.key).map(item => [item.key, item.label, item.count]);
+    if (group === 'Public datasets') {
+      for (const key of editableLists || []) {
+        if (!catalog.byList.has(key)) entries.push([key, Catalogue.label(key), 0]);
+      }
     }
-    list.append(group);
+    if (!entries.length) continue;
+    const options = document.createElement('optgroup');
+    options.label = group;
+    entries.sort((a, b) => collator.compare(a[1], b[1]));
+    for (const [key, label, count] of entries) {
+      options.append(new Option(label + ' (' + count.toLocaleString() + ')', key));
+    }
+    list.append(options);
   }
-  if (unlistedSites.length) {
-    sitesByList.set(unlisted, unlistedSites);
-    list.append(new Option('Unlisted sites (' + unlistedSites.length.toLocaleString() + ')', unlisted));
+  const count = catalog.byList.get('').count;
+  if (count) list.append(new Option('Unlisted sites (' + count.toLocaleString() + ')', unlisted));
+  if ([...list.options].some(option => option.value === selected)) list.value = selected;
+  list.disabled = !list.options.length;
+}
+
+function hasList(key) {
+  return [...list.options].some(option => option.value === key);
+}
+
+async function openRequested() {
+  const params = new URLSearchParams(location.search);
+  const requestedId = params.get('site') || '';
+  const requestedList = params.get('list');
+  if (pendingPrivateList && !hasList(pendingPrivateList)) {
+    status.textContent = favouritesState.signedIn ? 'This favourite list is unavailable.'
+      : 'Sign in with the account that owns this favourite list.';
+    return;
   }
+  pendingPrivateList = null;
+  if (hasList(requestedList) && (requestedList !== mapResults || snapshot)) {
+    list.value = requestedList;
+  } else if (resultKey && !requestedId) {
+    list.value = mapResults;
+  } else if (requestedId) {
+    const turn = ++listRequest;
+    const [site] = await Catalogue.byIdentity(new Set([requestedId]));
+    if (turn !== listRequest) return;
+    if (site) list.value = site.categories[0] || unlisted;
+    else if (hasList('stepwells')) list.value = 'stepwells';
+  } else if (hasList('stepwells')) {
+    list.value = 'stepwells';
+  }
+  await selectList(requestedId, true);
 }
 
 async function load() {
-  status.hidden = false;
-  status.textContent = 'Loading heritage sites…';
-  retry.hidden = true;
+  showLoading();
   try {
-    const [records, curated, eras, catalog] = await Promise.all([
-      getJson('processed/all.json?v=2'),
-      getJson('processed/lists.json?v=2').catch(() => []),
-      getJson('processed/eras.json').catch(() => []),
-      getJson('api/site-lists').catch(() => null),
+    const [data, local] = await Promise.all([
+      Catalogue.manifest(),
+      ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
+        ? getJson('api/site-lists').catch(() => null) : null,
     ]);
-    places = records;
-    for (const site of places) site.categories = (site.categories || []).filter(Favourites.isPublicList);
-    sitesById = new Map(places.map(site => [siteIdentifier(site), site]));
-    for (const site of places) if (site.ext_id && !sitesById.has(site.ext_id)) sitesById.set(site.ext_id, site);
-    curatedLists = curated.filter(Favourites.isPublicList);
-    editableLists = Array.isArray(catalog?.lists) ? catalog.lists.filter(Favourites.isPublicList) : null;
-    eraLabels = new Map(eras.map(era => [era.key, era.label]));
+    catalog = data;
+    editableLists = Array.isArray(local?.lists) ? local.lists.filter(Favourites.isPublicList) : null;
+    eraLabels = new Map(data.eras.map(era => [era.key, era.label]));
     buildLists();
-    const params = new URLSearchParams(window.location.search);
-    const requestedList = params.get('list');
-    const requestedId = params.get('site');
-    const requestedSite = requestedId && (
-      places.find(site => siteIdentifier(site) === requestedId) ||
-      places.find(site => String(site.ext_id ?? '') === requestedId)
-    );
-    if (requestedSite) {
-      const inRequestedList = sitesByList.get(requestedList)?.includes(requestedSite);
-      list.value = inRequestedList ? requestedList : (requestedSite.categories?.[0] || unlisted);
-    } else if (sitesByList.has(requestedList)) {
-      list.value = requestedList;
-    } else if (sitesByList.get('stepwells')?.length) {
-      list.value = 'stepwells';
-    } else {
-      const firstAvailable = [...list.options].findIndex(option => sitesByList.get(option.value).length);
-      list.selectedIndex = Math.max(0, firstAvailable);
-    }
-    list.disabled = !list.options.length;
-    if (list.value === pendingPrivateList) pendingPrivateList = null;
-    selectList(requestedSite || null);
+    await openRequested();
   } catch (error) {
     console.error(error);
     status.textContent = 'Could not load the heritage lists.';
@@ -485,26 +516,21 @@ async function load() {
 Favourites.subscribe(state => {
   const old = favouritesState.lists;
   favouritesState = state;
-  if (!places.length || old === state.lists) {
-    if (deck[position]) byId('save-favourite').hidden = !state.available || !siteIdentifier(deck[position]);
-    return;
-  }
+  if (deck[position]) byId('save-favourite').hidden = !state.available || !siteIdentifier(deck[position]);
+  if (!catalog || old === state.lists) return;
   const chosen = list.value;
   const site = deck[position];
   buildLists();
-  if (pendingPrivateList && sitesByList.has(pendingPrivateList)) {
+  if (pendingPrivateList && hasList(pendingPrivateList)) {
     list.value = pendingPrivateList;
     pendingPrivateList = null;
-    selectList(sitesById.get(new URLSearchParams(location.search).get('site')));
-  } else if (sitesByList.has(chosen)) {
-    list.value = chosen;
-    if (chosen.startsWith(Favourites.prefix)) selectList(site);
-    else if (site) {
-      byId('save-favourite').hidden = !state.available || !siteIdentifier(site);
-      renderLists(site);
-    }
-  } else {
-    selectList();
+    selectList(new URLSearchParams(location.search).get('site') || '');
+  } else if (pendingPrivateList && state.signedIn && !site) {
+    status.textContent = 'This favourite list is unavailable.';
+  } else if (chosen.startsWith(Favourites.prefix)) {
+    selectList(site ? siteIdentifier(site) : '');
+  } else if (site) {
+    renderLists(site);
   }
 });
 byId('save-favourite').addEventListener('click', () => {
@@ -516,7 +542,7 @@ next.addEventListener('click', () => move(1));
 randomize.addEventListener('click', shuffle);
 byId('photo-previous').addEventListener('click', () => movePhoto(-1));
 byId('photo-next').addEventListener('click', () => movePhoto(1));
-retry.addEventListener('click', load);
+retry.addEventListener('click', () => catalog ? selectList(new URLSearchParams(location.search).get('site') || '') : load());
 byId('edit-lists').addEventListener('click', chooseLists);
 byId('cancel-list-edit').addEventListener('click', () => listEditor.close());
 listFilter.addEventListener('input', filterLists);

@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous" />
 <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" integrity="sha384-pmjIAcz2bAn0xukfxADbZIb3t8oRT9Sv0rvO+BR5Csr6Dhqq+nZs59P0pPKQJkEV" crossorigin="anonymous" />
 <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" integrity="sha384-wgw+aLYNQ7dlhK47ZPK7FRACiq7ROZwgFNg0m04avm4CaXS+Z9Y7nMu8yNjBKYC+" crossorigin="anonymous" />
-<link rel="stylesheet" href="explorer.css?v=4">
+<link rel="stylesheet" href="explorer.css?v=6">
 <link rel="stylesheet" href="site-post.css?v=3">
 <script src="local-review.js?v=1" defer></script>
 <link rel="stylesheet" href="favourites.css?v=1">
@@ -27,9 +27,10 @@
   <aside class="sidebar" aria-label="Find heritage sites">
     <section class="filters">
       <h1>Explore sites</h1>
-      <label class="field">Search by name
-        <input id="search" type="search" placeholder="e.g. Agra Fort">
+      <label class="field">Search sites
+        <input id="search" type="search" placeholder="e.g. Agra Fort or Mysuru">
       </label>
+      <button id="searchScope" type="button" hidden></button>
       <label class="field">Historical era
         <select id="eraSel"><option value="all">All eras</option></select>
       </label>
@@ -60,6 +61,7 @@
         <h2>Sites</h2>
         <p id="count" role="status">Loading sites…</p>
       </div>
+      <button id="browseResults" type="button" disabled>Browse these results</button>
       <ul id="siteResults" class="site-results"></ul>
       <button id="moreResults" class="more-results" type="button" hidden>Show more sites</button>
     </section>
@@ -101,7 +103,13 @@
       <button id="detailsClose" type="button" aria-label="Close site details">×</button>
       <div id="detailsHeading"></div>
       <div id="detailsPost"></div>
+      <section id="detailsMap" aria-labelledby="detailsMapTitle" hidden>
+        <h3 class="legend-title" id="detailsMapTitle">Satellite map</h3>
+        <iframe id="detailsMapFrame" class="map-embed" title="Google Maps satellite view"
+          loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+      </section>
       <div id="detailsBody"></div>
+      <div class="nearby-panel" id="detailsNearby"></div>
     </aside>
   </section>
 </main>
@@ -109,11 +117,12 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js" integrity="sha384-mFKkGiGvT5vo1fEyGCD3hshDdKmW3wzXW/x+fWriYJArD0R3gawT6lMvLboM22c0" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" integrity="sha384-eXVCORTRlv4FUUgS/xmOyr66XBVraen8ATNLMESp92FKXLAMiKkerixTiBvXriZr" crossorigin="anonymous"></script>
-<script src="site-media.js?v=5"></script>
+<script src="site-media.js?v=6"></script>
 <script src="site-post.js?v=5"></script>
 <script src="explorer-admin.js?v=2"></script>
 <script src="explorer-xatra.js?v=3"></script>
 <script src="favourites.js?v=2"></script>
-<script src="explorer.js?v=9"></script>
+<script src="catalogue.js?v=1"></script>
+<script src="explorer.js?v=11"></script>
 </body>
 </html>

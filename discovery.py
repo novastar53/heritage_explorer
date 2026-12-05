@@ -990,6 +990,11 @@ class Discovery:
             (path.stat().st_mtime_ns for path in map(Path, (REVIEWED_FILE, MEMBERSHIPS_FILE)) if path.exists()),
             default=None,
         )
-        generated = [ALL_PLACES, PROCESSED / "eras.json", PROCESSED / "lists.json", PROCESSED / "duplicates.csv"]
-        if changed is not None and any(not path.exists() or path.stat().st_mtime_ns < changed for path in generated):
+        generated = [
+            ALL_PLACES, PROCESSED / "eras.json", PROCESSED / "lists.json", PROCESSED / "duplicates.csv",
+        ]
+        if changed is not None and (
+            not (PROCESSED / "browse" / "manifest.json").exists()
+            or any(not path.exists() or path.stat().st_mtime_ns < changed for path in generated)
+        ):
             return merge_processed()

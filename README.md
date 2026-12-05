@@ -37,6 +37,19 @@ python convert.py                # scrape any new places (cached), rebuild all.j
 python convert.py --merge-only   # just rebuild processed/all.json from existing JSON
 ```
 
+The merge also refreshes the static files in `processed/browse/`. The home page
+reads a small site count, the map and viewer load compressed packs for the
+selected lists, and the search and nearby panels load their indexes on demand.
+Run `python browse_data.py` to regenerate these files from an existing merged
+catalogue. Include `processed/browse/` when publishing a catalogue update.
+
+Search ranks site names, aliases, alternative spellings and recorded locality
+text. Use **Include … outside filters** to search across the map's current
+filter settings. Choose **Browse these results** to open the current results
+in the Site Viewer. The selection and its return view are kept in the browser
+tab. Expand **What’s nearby?** from a site's details to see other mapped sites
+sorted by straight-line distance.
+
 ## External sources (ASI, state boards, Wikidata…)
 
 Lists beyond your own Google Maps exports live in `external/`, one JSON per
@@ -68,9 +81,9 @@ source, in the same record shape. Two adapters produce them:
   python sources/osm.py && python convert.py --merge-only
   ```
 
-  These categories are large, so the explorer leaves them **off by default** —
-  enable them from the category panel (they render on a canvas layer with
-  chunked cluster loading, so tens of thousands of markers stay usable).
+  The map leaves OpenStreetMap and other bulk source lists off by default.
+  Enable them under **Lists → Public datasets**. Curated collections are grouped
+  separately, and OpenStreetMap lists show the source in their labels.
 
 - **`sources/tn_hrce.py` + `sources/match_registry.py`** — registry geocoding
   by name-matching. `tn_hrce.py` downloads the Tamil Nadu HR&CE registered

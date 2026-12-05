@@ -325,5 +325,46 @@ function galleryPhotos(site, info) {
   return [...google, ...wiki];
 }
 
-return { cleanName, distKm, loadSiteMedia, googlePhotoCredit, galleryPhotos };
+function satelliteMapUrl(site, embed = false) {
+  if (!Number.isFinite(site.lat) || !Number.isFinite(site.lng)) return '';
+  const point = site.lat + ',' + site.lng;
+  const zoom = '21';
+  if (embed) {
+    return 'https://www.google.com/maps?' + new URLSearchParams({
+      q: point, ll: point, t: 'k', z: zoom, output: 'embed',
+    });
+  }
+  return 'https://www.google.com/maps/@?' + new URLSearchParams({
+    api: '1', map_action: 'map', center: point, zoom, basemap: 'satellite',
+  });
+}
+
+function photoCredit(photo) {
+  const credit = photo.google ? googlePhotoCredit(photo.authors) : document.createDocumentFragment();
+  function appendSource(label, url) {
+    if (!/^https?:\/\//i.test(url || '')) {
+      credit.append(label);
+      return;
+    }
+    const link = document.createElement('a');
+    link.href = url;
+    link.textContent = label;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    credit.append(link);
+  }
+
+  if (photo.nearby) {
+    const { name, distance_m, source_url } = photo.nearby;
+    credit.append(' · Nearby spot · ');
+    const label = Number.isFinite(distance_m) ? name + ' (' + distance_m.toLocaleString() + ' m away)' : name;
+    appendSource(label, source_url);
+  } else if (!photo.google) {
+    if (photo.artist) credit.append(photo.artist + ' · ');
+    appendSource(photo.license || 'Photo source', photo.page || photo.full);
+  }
+  return credit;
+}
+
+return { cleanName, distKm, loadSiteMedia, googlePhotoCredit, galleryPhotos, satelliteMapUrl, photoCredit };
 })();
