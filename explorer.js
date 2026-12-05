@@ -617,7 +617,7 @@ document.addEventListener('keydown', e => {
 });
 
 // ---------- Load data ----------
-const dataFile = 'processed/all.json';
+const dataFile = 'processed/all.json?v=2';
 
 // Era options come from eras.json (written by convert.py, in chronological
 // order). Fall back to keys found in the data itself, and hide the filter
@@ -642,6 +642,7 @@ Promise.all([
 ])
   .then(([data, eras]) => {
     allPlaces = data.filter(p => Number.isFinite(p.lat) && Number.isFinite(p.lng));
+    for (const site of allPlaces) site.categories = (site.categories || []).filter(Favourites.isPublicList);
     catNames = [...new Set(allPlaces.flatMap(p => p.categories))].sort((a, b) => a.localeCompare(b));
     catNames.forEach((c, i) => catColors.set(c, catColor(i)));
 

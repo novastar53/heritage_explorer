@@ -75,7 +75,7 @@
   </details>
 </footer>
 <script>
-  fetch('processed/all.json', { priority: 'low' })
+  fetch('processed/all.json?v=2', { cache: 'no-cache', priority: 'low' })
     .then(response => response.ok ? response.json() : [])
     .then(sites => {
       const total = sites.filter(site => Number.isFinite(site.lat) && Number.isFinite(site.lng)).length;
@@ -86,6 +86,6 @@
     })
     .catch(() => {});
 </script>
-<script src="favourites.js?v=1"></script>
+<script src="favourites.js?v=2"></script>
 </body>
 </html>

@@ -33,7 +33,7 @@ let photoPosition = 0;
 const satelliteZoom = '21';
 
 async function getJson(path) {
-  const response = await fetch(path);
+  const response = await fetch(path, { cache: 'no-cache' });
   if (!response.ok) throw new Error('Could not load ' + path);
   return response.json();
 }
@@ -441,16 +441,17 @@ async function load() {
   retry.hidden = true;
   try {
     const [records, curated, eras, catalog] = await Promise.all([
-      getJson('processed/all.json'),
-      getJson('processed/lists.json').catch(() => []),
+      getJson('processed/all.json?v=2'),
+      getJson('processed/lists.json?v=2').catch(() => []),
       getJson('processed/eras.json').catch(() => []),
       getJson('api/site-lists').catch(() => null),
     ]);
     places = records;
+    for (const site of places) site.categories = (site.categories || []).filter(Favourites.isPublicList);
     sitesById = new Map(places.map(site => [siteIdentifier(site), site]));
     for (const site of places) if (site.ext_id && !sitesById.has(site.ext_id)) sitesById.set(site.ext_id, site);
-    curatedLists = curated;
-    editableLists = Array.isArray(catalog?.lists) ? catalog.lists : null;
+    curatedLists = curated.filter(Favourites.isPublicList);
+    editableLists = Array.isArray(catalog?.lists) ? catalog.lists.filter(Favourites.isPublicList) : null;
     eraLabels = new Map(eras.map(era => [era.key, era.label]));
     buildLists();
     const params = new URLSearchParams(window.location.search);

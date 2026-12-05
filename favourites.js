@@ -2,6 +2,7 @@
 
 const Favourites = (() => {
   const prefix = 'private:';
+  const isPublicList = name => !/\bfavou?rites?\b/i.test(name);
   const listeners = new Set();
   let backend, user, stopListening;
   let lists = [];
@@ -242,5 +243,5 @@ const Favourites = (() => {
     });
   }
   initialize();
-  return { prefix, siteId, subscribe, open };
+  return { prefix, isPublicList, siteId, subscribe, open };
 })();
