@@ -159,7 +159,17 @@ body { min-height: 100svh; display: grid; grid-template-rows: auto minmax(0, 1fr
 .heat-controls input { width: 100%; }
 
 .xatra-atlas-tiles { filter: saturate(.82) contrast(.92) brightness(1.03); }
-body.dark .leaflet-tile-pane:not(:has(.satellite-tiles)) { filter: invert(1) hue-rotate(165deg) saturate(.58) brightness(.83); }
+/* Dim only the tiles so the heatmap and atlas labels keep their contrast. */
+.leaflet-map-pane:has(.leaflet-heatmap-layer) > .leaflet-tile-pane {
+  --heat-basemap-filter: brightness(calc(1 - var(--heat-tile-dimming, .36) * var(--heat-opacity, 0)))
+    saturate(calc(1 - .56 * var(--heat-opacity, 0)));
+}
+.leaflet-tile-pane { filter: var(--heat-basemap-filter, none); }
+body.dark .leaflet-tile-pane,
+.leaflet-tile-pane:has(.satellite-tiles) { --heat-tile-dimming: .16; }
+body.dark .leaflet-tile-pane:not(:has(.satellite-tiles)) {
+  filter: invert(1) hue-rotate(165deg) saturate(.58) brightness(.83) var(--heat-basemap-filter, );
+}
 .river-label {
   color: #346475;
   font: italic 600 .78rem/1 var(--heading);
@@ -185,8 +195,10 @@ body.dark .river-label { color: #aed6e6; text-shadow: 0 0 4px #1a272c; }
 .legend .cat-row { overflow-wrap: anywhere; }
 .legend-title { font-weight: 700; margin-bottom: .2rem; }
 .legend-bar { width: 9rem; height: .5rem; border-radius: .2rem;
-  background: linear-gradient(to right, #0b3d91, #0b7b7b, #336600, #b8860b, #7b0000); }
+  margin-top: .35rem; }
 .legend-labels { display: flex; justify-content: space-between; margin-top: .15rem; }
+.legend-weight { margin-top: .25rem; color: var(--muted); }
+.leaflet-heatmap-layer { pointer-events: none; }
 
 #detailsPanel {
   position: absolute;

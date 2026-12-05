@@ -10,9 +10,6 @@ for (const [name, order] of Object.entries({ xatraShapes: 310, adminHighlight: 3
   pane.style.zIndex = order;
   pane.style.pointerEvents = 'none';
 }
-map.createPane('heatPane');
-map.getPane('heatPane').style.zIndex = 450;
-map.getPane('heatPane').style.pointerEvents = 'none';
 
 const streetFallback = {
   name: 'Street map', default: true, url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
@@ -41,7 +38,8 @@ function safeUrl(u) {
 const { cleanName, distKm, loadSiteMedia } = SiteMedia;
 function catColor(i) { return `hsl(${Math.round((i * 137.508 + 27) % 360)}, 54%, 39%)`; }
 
-const HEAT_GRADIENT = {0.2:'#0b3d91', 0.4:'#0b7b7b', 0.6:'#336600', 0.8:'#b8860b', 1.0:'#7b0000'};
+const HEAT_COLORS = ['#b66cff', '#aa4cff', '#d446c5', '#ff596f', '#ff9a43', '#ffe278'];
+const HEAT_GRADIENT = Object.fromEntries(HEAT_COLORS.map((color, index) => [index / (HEAT_COLORS.length - 1), color]));
 
 // ---------- State ----------
 let allPlaces = [];
@@ -84,7 +82,7 @@ const basemapSelect = $('basemap'), riversCheckbox = $('showRivers'), basemapSta
 // ---------- URL state (shareable links) ----------
 // Hash params: cats (comma list, omitted when all selected), q, era, mode,
 // weight, r/b/s/o (heat sliders), theme, base, rivers, geographic filters, v (zoom/lat,lng).
-const HEAT_DEFAULTS = { r: '25', b: '15', s: '1', o: '1' };
+const HEAT_DEFAULTS = { r: '14', b: '10', s: '1', o: '0.85' };
 
 function parseUrlState() {
   const p = new URLSearchParams(location.hash.slice(1));
@@ -283,9 +281,17 @@ let urlTimer = null;
 function syncUrlSoon() { clearTimeout(urlTimer); urlTimer = setTimeout(syncUrl, 250); }
 map.on('moveend', syncUrlSoon);
 
-function currentOptions() {
-  return { radius: Number(radiusInput.value), blur: Number(blurInput.value),
-           maxZoom: 17, gradient: HEAT_GRADIENT, pane: 'heatPane' };
+function heatOptions(pointCount) {
+  return {
+    radius: Number(radiusInput.value),
+    blur: Number(blurInput.value),
+    // Leaflet halves intensity for each zoom level below maxZoom.
+    maxZoom: 10,
+    max: 4,
+    // Give small result sets a stronger floor without flattening dense views.
+    minOpacity: 0.26 + 0.25 / (1 + pointCount / 60),
+    gradient: HEAT_GRADIENT,
+  };
 }
 
 function weightOf(p) {
@@ -360,10 +366,11 @@ $('fitSites').addEventListener('click', fitSites);
 // ---------- Layer rebuild ----------
 function rebuild(fit) {
   const pts = filteredPlaces();
+  visibleSites = pts;
 
   const heatPts = pts.map(p => [p.lat, p.lng, weightOf(p)]);
   if (heatLayer) { map.removeLayer(heatLayer); heatLayer = null; }
-  heatLayer = L.heatLayer(heatPts, currentOptions());
+  heatLayer = L.heatLayer(heatPts, heatOptions(heatPts.length));
   if (displayMode.value === 'heat') {
     heatLayer.addTo(map);
     setHeatOpacity();
@@ -382,7 +389,6 @@ function rebuild(fit) {
   }));
   if (displayMode.value === 'markers') cluster.addTo(map);
 
-  visibleSites = pts;
   const query = getQuery();
   if (query) visibleSites.sort((a, b) => {
     const first = a.name || '', second = b.name || '';
@@ -401,7 +407,10 @@ function rebuild(fit) {
 }
 
 function setHeatOpacity() {
-  if (heatLayer && heatLayer._canvas) heatLayer._canvas.style.opacity = String(heatOpacity.value);
+  if (!heatLayer?._canvas) return;
+  const opacity = visibleSites.length ? heatOpacity.value : '0';
+  heatLayer._canvas.style.opacity = opacity;
+  map.getContainer().style.setProperty('--heat-opacity', opacity);
 }
 
 // ---------- Legend ----------
@@ -417,10 +426,11 @@ legendControl.addTo(map);
 function buildLegend() {
   const box = $('legendBox');
   if (displayMode.value === 'heat') {
-    box.innerHTML = `<summary>Density legend</summary><div class="legend-title">Density</div>
+    box.innerHTML = `<summary>Density legend</summary>
       <div class="legend-bar"></div>
-      <div class="legend-labels"><span>low</span><span>high</span></div>
-      <div style="margin-top:4px;color:#888">Weight: ${weightMode.options[weightMode.selectedIndex].text}</div>`;
+      <div class="legend-labels"><span>Lower</span><span>Higher</span></div>
+      <div class="legend-weight">Weight: ${weightMode.options[weightMode.selectedIndex].text}</div>`;
+    box.querySelector('.legend-bar').style.background = `linear-gradient(to right, ${HEAT_COLORS.join(', ')})`;
   } else {
     const shown = [...new Set(visibleSites.map(preferredCategory))].sort((a, b) => a.localeCompare(b));
     const rows = shown.slice(0, 7).map(c =>
@@ -487,7 +497,7 @@ function updateHeat() {
   if (!heatLayer) return;
   const pts = filteredPlaces().map(p => [p.lat, p.lng, weightOf(p)]);
   map.removeLayer(heatLayer);
-  heatLayer = L.heatLayer(pts, currentOptions());
+  heatLayer = L.heatLayer(pts, heatOptions(pts.length));
   if (displayMode.value === 'heat') { heatLayer.addTo(map); setHeatOpacity(); }
   syncUrlSoon();
 }

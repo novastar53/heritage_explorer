@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous" />
 <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" integrity="sha384-pmjIAcz2bAn0xukfxADbZIb3t8oRT9Sv0rvO+BR5Csr6Dhqq+nZs59P0pPKQJkEV" crossorigin="anonymous" />
 <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" integrity="sha384-wgw+aLYNQ7dlhK47ZPK7FRACiq7ROZwgFNg0m04avm4CaXS+Z9Y7nMu8yNjBKYC+" crossorigin="anonymous" />
-<link rel="stylesheet" href="explorer.css?v=2">
+<link rel="stylesheet" href="explorer.css?v=4">
 <link rel="stylesheet" href="site-post.css?v=3">
 <script src="local-review.js?v=1" defer></script>
 <link rel="stylesheet" href="favourites.css?v=1">
@@ -86,10 +86,10 @@
           <label class="field">Weight
             <select id="weightMode"><option value="uniform">Uniform</option><option value="crosslist">Cross-list boost</option></select>
           </label>
-          <label>Radius <input id="radius" type="range" min="5" max="50" value="25"></label>
-          <label>Blur <input id="blur" type="range" min="1" max="30" value="15"></label>
+          <label>Radius <input id="radius" type="range" min="5" max="50" value="14"></label>
+          <label>Blur <input id="blur" type="range" min="1" max="30" value="10"></label>
           <label>Intensity <input id="scale" type="range" min="0.1" max="2" step="0.1" value="1"></label>
-          <label>Opacity <input id="heatOpacity" type="range" min="0" max="1" step="0.05" value="1"></label>
+          <label>Opacity <input id="heatOpacity" type="range" min="0" max="1" step="0.05" value="0.85"></label>
         </div>
       </details>
     </div>
@@ -111,6 +111,6 @@
 <script src="explorer-admin.js?v=2"></script>
 <script src="explorer-xatra.js?v=3"></script>
 <script src="favourites.js?v=2"></script>
-<script src="explorer.js?v=6"></script>
+<script src="explorer.js?v=8"></script>
 </body>
 </html>
