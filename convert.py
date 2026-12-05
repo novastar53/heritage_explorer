@@ -23,6 +23,8 @@ import random
 from pathlib import Path
 import asyncio
 
+from browse_data import build_browse_data
+
 MAX_CONCURRENT = 8   # be polite; Google Maps will throttle aggressive scraping
 MAX_RETRIES = 3
 CACHE_FILE = "places_cache.json"
@@ -30,6 +32,7 @@ PROCESSED_DIR = "processed"
 EXTERNAL_DIR = "external"
 REVIEWED_FILE = "reviewed_sites.json"
 MEMBERSHIPS_FILE = "site_memberships.json"
+LOCATIONS_FILE = "location_overrides.json"
 FAILED_FILE = os.path.join(PROCESSED_DIR, "failed.csv")
 
 PLACE_ID_RE = re.compile(r'1s(0x[0-9a-fA-F]+:0x[0-9a-fA-F]+)')
@@ -442,6 +445,10 @@ def merge_processed():
         for f in ('note', 'tags'):
             if not target.get(f) and rec.get(f):
                 target[f] = rec[f]
+        if rec.get('name') and rec['name'] != target['name']:
+            aliases = target.setdefault('aliases', [])
+            if rec['name'] not in aliases:
+                aliases.append(rec['name'])
 
     # Records with a Google place ID first, so external records match onto them.
     for category, rec, pid in sorted(buffered, key=lambda t: t[2] is None):
@@ -487,6 +494,7 @@ def merge_processed():
 
     era_order = [k for k, _ in ERA_ORDER]
     overrides = load_json(MEMBERSHIPS_FILE, {})
+    locations = load_json(LOCATIONS_FILE, {})
     for rec in merged.values():
         edit = membership_override(rec, overrides)
         removed = set(edit.get('remove', []))
@@ -494,6 +502,12 @@ def merge_processed():
             category for category in [*rec['categories'], *edit.get('add', [])]
             if category not in removed and not is_private_category(category)
         ))
+        # hand-placed coordinates from locate.html win over any source
+        fix = membership_override(rec, locations)
+        if fix:
+            rec['lat'], rec['lng'] = fix['lat'], fix['lng']
+            if (rec.get('url') or '').startswith('https://www.google.com/maps?q='):
+                rec['url'] = f"https://www.google.com/maps?q={fix['lat']},{fix['lng']}"
         eras = rec.pop('_eras')
         for category in categories:
             eras.update(CATEGORY_ERAS.get(category, []))
@@ -504,12 +518,14 @@ def merge_processed():
     atomic_write_json(os.path.join(PROCESSED_DIR, "eras.json"), eras_out)
     print(f"✅ Wrote {len(eras_out)} eras to {os.path.join(PROCESSED_DIR, 'eras.json')}")
 
-    atomic_write_json(os.path.join(PROCESSED_DIR, "lists.json"), curated_categories())
+    curated = curated_categories()
+    atomic_write_json(os.path.join(PROCESSED_DIR, "lists.json"), curated)
     audit_duplicates(merged, drift_rows)
 
     all_places = sorted(merged.values(), key=lambda r: (next(iter(r["categories"]), ""), r["name"] or ""))
     out = os.path.join(PROCESSED_DIR, "all.json")
     atomic_write_json(out, all_places, compact=True)
+    build_browse_data(PROCESSED_DIR, all_places, set(curated), eras_out)
     print(f"✅ Merged {len(all_places)} unique places into {out}")
     return all_places
 

@@ -24,7 +24,8 @@ import webbrowser
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
 
-from convert import available_categories, curated_categories, membership_keys
+from convert import (LOCATIONS_FILE, PROCESSED_DIR, atomic_write_json, available_categories,
+                     curated_categories, load_json, membership_keys, membership_override)
 from discovery import Discovery, STATE_DIR, valid_point
 from google_photos import GooglePhotos, PLACE_ID, coordinates
 from xatra_basemaps import PREVIEWS, load_basemap
@@ -60,7 +61,7 @@ class Handler(SimpleHTTPRequestHandler):
     def end_headers(self):
         # Data files must never be served from browser cache without revalidation
         # (heuristic caching on Last-Modified otherwise serves stale all.json).
-        if self.path.startswith(("/api/place-photos", "/api/photo", "/api/discovery")):
+        if self.path.startswith(("/api/place-photos", "/api/photo", "/api/discovery", "/api/geolocate")):
             self.send_header("Cache-Control", "no-store")
         elif self.path.endswith(".json") or self.path.startswith("/api/site-lists"):
             self.send_header("Cache-Control", "no-cache")
@@ -89,6 +90,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self._json(self.review.snapshot(category, page, include_possible, google_only))
         if url.path == "/api/site-lists":
             return self._json({"lists": available_categories()})
+        if url.path == "/api/geolocate":
+            return self._geolocate_page(url.query)
         if url.path == "/api/place-photos":
             self._place_photos()
         elif url.path == "/api/photo":
@@ -99,7 +102,8 @@ class Handler(SimpleHTTPRequestHandler):
     def do_POST(self):
         path = urllib.parse.urlsplit(self.path).path
         if path not in ("/api/discovery/scan", "/api/discovery/decision", "/api/discovery/source",
-                        "/api/discovery/lookup", "/api/discovery/coordinates", "/api/discovery/manual", "/api/site-lists"):
+                        "/api/discovery/lookup", "/api/discovery/coordinates", "/api/discovery/manual",
+                        "/api/site-lists", "/api/geolocate"):
             return self._json({"error": "Unknown action."}, 404)
         port = self.server.server_port
         origins = {f"http://{host}" + (f":{port}" if port != 80 else "")
@@ -119,6 +123,8 @@ class Handler(SimpleHTTPRequestHandler):
 
         if path == "/api/site-lists":
             return self._edit_site_lists(data)
+        if path == "/api/geolocate":
+            return self._save_geolocation(data)
 
         if path.endswith(("/coordinates", "/manual")):
             value = data.get("point")
@@ -231,6 +237,71 @@ class Handler(SimpleHTTPRequestHandler):
             logging.exception("Could not save or publish the list changes")
             return self._json({"error": "Could not finish saving the lists. Please retry."}, 500)
         return self._json(result)
+
+    _places_cache = (0.0, [])
+
+    def _places(self):
+        path = os.path.join(PROCESSED_DIR, "all.json")
+        mtime = os.path.getmtime(path)
+        if Handler._places_cache[0] != mtime:
+            Handler._places_cache = (mtime, load_json(path, []))
+        return Handler._places_cache[1]
+
+    def _geolocate_page(self, query):
+        q = urllib.parse.parse_qs(query)
+        category = q.get("list", [""])[0]
+        pending_only = q.get("pending", ["1"])[0] == "1"
+        try:
+            offset = max(0, int(q.get("offset", ["0"])[0]))
+            limit = min(100, max(1, int(q.get("limit", ["25"])[0])))
+        except ValueError:
+            return self._json({"error": "Invalid paging."}, 400)
+        overrides = load_json(LOCATIONS_FILE, {})
+        matched = []
+        for rec in self._places():
+            if category and category not in rec.get("categories", []):
+                continue
+            fixed = bool(membership_override(rec, overrides))
+            approx = "approx" in (rec.get("tags") or "")
+            if pending_only and (fixed or not approx):
+                continue
+            key = next(iter(membership_keys(rec)), None)
+            if key is None:
+                continue
+            matched.append({
+                "key": key, "name": rec.get("name"), "lat": rec.get("lat"), "lng": rec.get("lng"),
+                "note": rec.get("note", ""), "tags": rec.get("tags", ""),
+                "url": rec.get("url", ""), "source_url": rec.get("source_url", ""),
+                "source_label": rec.get("source_label", ""), "categories": rec.get("categories", []),
+                "fixed": fixed, "approx": approx,
+            })
+        return self._json({"total": len(matched), "offset": offset,
+                           "items": matched[offset:offset + limit]})
+
+    def _save_geolocation(self, data):
+        key, name = data.get("key"), data.get("name")
+        point = coordinates(data.get("lat"), data.get("lng"))
+        if not isinstance(key, str) or not 0 < len(key) <= 300 or point is None:
+            return self._json({"error": "Invalid location update."}, 400)
+        try:
+            overrides = load_json(LOCATIONS_FILE, {})
+            overrides[key] = {"lat": point[0], "lng": point[1]}
+            atomic_write_json(LOCATIONS_FILE, overrides)
+            # patch the merged data in place so the explorer reflects the fix
+            # without a full re-merge; convert.py re-applies it on every merge
+            path = os.path.join(PROCESSED_DIR, "all.json")
+            places = self._places()
+            for rec in places:
+                if key in membership_keys(rec):
+                    rec["lat"], rec["lng"] = point
+                    if (rec.get("url") or "").startswith("https://www.google.com/maps?q="):
+                        rec["url"] = f"https://www.google.com/maps?q={point[0]},{point[1]}"
+                    break
+            atomic_write_json(path, places, compact=True)
+        except OSError:
+            logging.exception("Could not save the location override")
+            return self._json({"error": "Could not save the location. Please retry."}, 500)
+        return self._json({"saved": True, "name": name})
 
     def _json(self, payload, status=200):
         body = json.dumps(payload).encode()

@@ -16,6 +16,7 @@
     <a href="explorer.html">Map</a>
     <a href="viewer.html">Site Viewer</a>
     <a href="review.html" data-local-review hidden>Discover and review sites</a>
+    <a href="locate.html" data-local-review hidden>Fix site locations</a>
     <button type="button" data-favourites-account hidden>My favourites</button>
   </nav>
 </header>
@@ -75,10 +76,9 @@
   </details>
 </footer>
 <script>
-  fetch('processed/all.json?v=2', { cache: 'no-cache', priority: 'low' })
-    .then(response => response.ok ? response.json() : [])
-    .then(sites => {
-      const total = sites.filter(site => Number.isFinite(site.lat) && Number.isFinite(site.lng)).length;
+  fetch('processed/browse/summary.json', { cache: 'no-cache', priority: 'low' })
+    .then(response => response.ok ? response.json() : {})
+    .then(({ mapped: total }) => {
       if (!total) return;
       const count = document.getElementById('count');
       count.textContent = `${total.toLocaleString()} mapped sites`;

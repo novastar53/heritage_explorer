@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fix Site Locations | Heritage Explorer</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous" />
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f6f4ef;
+    --surface: #fffdf8;
+    --text: #2a2622;
+    --muted: #625a50;
+    --border: #d8d0c2;
+    --accent: #3d583e;
+    --ink-on-accent: #fffdf8;
+    --warning: #765211;
+    font-family: system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #191715;
+      --surface: #24211c;
+      --text: #eee7db;
+      --muted: #c0b5a7;
+      --border: #50483c;
+      --accent: #bdd7ac;
+      --ink-on-accent: #1a2819;
+      --warning: #f1cd80;
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; }
+  header { display: flex; flex-wrap: wrap; align-items: end; gap: .8rem; padding: .9rem 1rem; }
+  h1 { margin: 0; font-size: 1.35rem; letter-spacing: -.02em; }
+  header .spacer { flex: 1; }
+  a { color: var(--accent); }
+  select, input, button { font: inherit; color: inherit; }
+  select, input[type=text] { background: var(--surface); border: 1px solid var(--border); border-radius: .4rem; padding: .35rem .5rem; }
+  button { background: var(--surface); border: 1px solid var(--border); border-radius: .45rem; padding: .4rem .8rem; cursor: pointer; }
+  button.primary { background: var(--accent); color: var(--ink-on-accent); border-color: var(--accent); font-weight: 600; }
+  button:disabled { opacity: .5; cursor: default; }
+  label { display: grid; gap: .15rem; font-size: .82rem; color: var(--muted); }
+  .check { display: flex; align-items: center; gap: .35rem; font-size: .9rem; color: var(--text); }
+  #status { padding: 0 1rem .4rem; color: var(--warning); font-size: .9rem; }
+  main { flex: 1; display: grid; grid-template-columns: minmax(20rem, 26rem) 1fr; gap: .8rem; padding: 0 1rem 1rem; min-height: 0; }
+  #card { background: var(--surface); border: 1px solid var(--border); border-radius: .7rem; padding: 1rem; overflow: auto; display: flex; flex-direction: column; gap: .7rem; }
+  #card h2 { margin: 0; font-size: 1.15rem; line-height: 1.3; }
+  #progress { color: var(--muted); font-size: .85rem; }
+  .meta { font-size: .88rem; color: var(--muted); display: grid; gap: .3rem; }
+  .meta b { color: var(--text); font-weight: 600; }
+  .badge { display: inline-block; font-size: .75rem; border: 1px solid var(--border); border-radius: 1rem; padding: .05rem .55rem; margin-right: .3rem; }
+  .badge.approx { color: var(--warning); border-color: var(--warning); }
+  .coords { display: flex; gap: .5rem; align-items: end; }
+  .coords label { flex: 1; }
+  .coords input { width: 100%; }
+  .actions { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: auto; }
+  #map { border: 1px solid var(--border); border-radius: .7rem; min-height: 20rem; }
+  #empty { padding: 2rem 1rem; text-align: center; color: var(--muted); }
+  .hint { font-size: .82rem; color: var(--muted); }
+  @media (max-width: 850px) {
+    body { height: auto; }
+    main { grid-template-columns: 1fr; }
+    #map { min-height: 55vh; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Fix site locations</h1>
+  <label>List
+    <select id="list"></select>
+  </label>
+  <label class="check"><input id="pendingOnly" type="checkbox" checked> Only approximate locations</label>
+  <span class="spacer"></span>
+  <a href="index.html">Home</a>
+</header>
+<p id="status" role="status"></p>
+<main>
+  <section id="card" aria-label="Current site">
+    <p id="progress"></p>
+    <h2 id="siteName"></h2>
+    <div id="badges"></div>
+    <div class="meta" id="siteMeta"></div>
+    <div class="hint">Click the map (satellite helps) to place the marker where the site really is, or type coordinates. The current location is the pale marker.</div>
+    <div class="coords">
+      <label>Latitude <input id="lat" type="text" inputmode="decimal"></label>
+      <label>Longitude <input id="lng" type="text" inputmode="decimal"></label>
+      <button id="apply">Set</button>
+    </div>
+    <div class="actions">
+      <button id="prev">← Back</button>
+      <button id="skip">Skip →</button>
+      <button id="save" class="primary">Save &amp; next</button>
+    </div>
+  </section>
+  <div id="map" aria-label="Pick the site location"></div>
+</main>
+<p id="empty" hidden>This page needs the local server. Start it with <code>python3 serve.py</code> and open it from localhost.</p>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
+<script src="locate.js?v=1"></script>
+</body>
+</html>
