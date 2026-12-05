@@ -645,10 +645,16 @@ function renderDetails(p, info, photos) {
   empty.textContent = 'No sourced photos available for this site.';
   empty.hidden = Boolean(photos.length);
   body.append(title, grid, empty);
+  // Photo URLs come from external APIs: keep the https?/local-proxy allowlist
+  // even though loadSiteMedia already filters, so a future caller can't slip
+  // a javascript: URL into href/src.
+  const photoUrl = u => safeUrl(u) || (String(u || '').startsWith('api/photo?') ? u : null);
   for (const photo of photos) {
+    const thumb = photoUrl(photo.thumb);
+    if (!thumb) continue;
     const figure = document.createElement('figure');
     const link = document.createElement('a');
-    link.href = photo.page || photo.full;
+    link.href = photoUrl(photo.page || photo.full) || thumb;
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
     const image = document.createElement('img');
@@ -658,7 +664,7 @@ function renderDetails(p, info, photos) {
       figure.remove();
       empty.hidden = Boolean(grid.childElementCount);
     }, { once: true });
-    image.src = photo.thumb;
+    image.src = thumb;
     const credit = document.createElement('figcaption');
     credit.className = 'photo-credit';
     credit.append(SiteMedia.photoCredit(photo));
