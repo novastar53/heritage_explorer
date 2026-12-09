@@ -8,7 +8,7 @@ const Favourites = (() => {
   let lists = [];
   let notice = '';
   let busy = false;
-  let currentSite = '';
+  let currentSite;
   let dialog, listArea, form, transfer, feedback;
 
   function siteId(site) {
@@ -97,12 +97,12 @@ const Favourites = (() => {
     }, 'Favourites imported.');
   }
 
-  function toggleMembership(list, id) {
+  function toggleMembership(list, site, existing) {
     const account = user;
     return run(async () => {
       if (!account || user !== account) throw new Error('Sign in again to save your favourites.');
       const sdk = backend.sdk;
-      const change = list.siteIds.includes(id) ? sdk.arrayRemove(id) : sdk.arrayUnion(id);
+      const change = existing.length ? sdk.arrayRemove(...existing) : sdk.arrayUnion(site.id);
       await sdk.updateDoc(sdk.doc(collectionFor(account), list.id), { siteIds: change });
     });
   }
@@ -131,8 +131,9 @@ const Favourites = (() => {
       link.href = `viewer.html?list=${encodeURIComponent(prefix + list.id)}`;
       row.append(link);
       if (site) {
-        const selected = list.siteIds.includes(site);
-        const toggle = button(selected ? 'Remove' : 'Add', () => toggleMembership(list, site));
+        const existing = site.ids.filter(id => list.siteIds.includes(id));
+        const selected = existing.length > 0;
+        const toggle = button(selected ? 'Remove' : 'Add', () => toggleMembership(list, site, existing));
         toggle.setAttribute('aria-label', `${selected ? 'Remove from' : 'Add to'} ${list.name}`);
         toggle.disabled = busy;
         row.append(toggle);
@@ -146,7 +147,8 @@ const Favourites = (() => {
 
   function open(site = '') {
     if (!backend) return;
-    currentSite = site;
+    const id = typeof site === 'string' ? site : site && siteId(site);
+    currentSite = id ? { id, ids: [...new Set([id, site?.ext_id].filter(Boolean))] } : null;
     notice = '';
     if (!dialog) {
       dialog = document.createElement('dialog');
@@ -173,7 +175,7 @@ const Favourites = (() => {
         const title = name.value.trim();
         if (!title) return;
         const account = user;
-        const siteIds = currentSite ? [currentSite] : [];
+        const siteIds = currentSite ? [currentSite.id] : [];
         run(async () => {
           await saveLists([{ name: title, siteIds }], account);
           name.value = '';

@@ -12,6 +12,7 @@ const listEditor = byId('list-editor');
 const listFilter = byId('list-filter');
 const listOptions = byId('list-options');
 const saveLists = byId('save-lists');
+const localViewer = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
 const unlisted = ':unlisted';
 const mapResults = ':map-results';
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
@@ -32,6 +33,8 @@ if (snapshot) {
   back.textContent = 'Return to map results';
 }
 let listChoices = [];
+let listEditTarget;
+let listEditRequest = 0;
 let savingLists = false;
 let eraLabels = new Map();
 let deck = [];
@@ -40,8 +43,8 @@ let mediaController;
 let gallery = [];
 let photoPosition = 0;
 
-async function getJson(path) {
-  const response = await fetch(path, { cache: 'no-cache' });
+async function getJson(path, signal) {
+  const response = await fetch(path, { signal, cache: 'no-cache' });
   if (!response.ok) throw new Error('Could not load ' + path);
   return response.json();
 }
@@ -119,9 +122,12 @@ function renderDetails(site, hasPoint) {
   if (sourceLink) links.append(sourceLink);
 }
 
+function favouriteContains(list, site) {
+  return list.siteIds.includes(siteIdentifier(site)) || list.siteIds.includes(site.ext_id);
+}
+
 function renderLists(site) {
-  const identity = siteIdentifier(site);
-  const saved = favouritesState.lists.filter(list => list.siteIds.includes(identity) || list.siteIds.includes(site.ext_id));
+  const saved = favouritesState.lists.filter(list => favouriteContains(list, site));
   const names = [...new Set([...(site.categories || []).map(Catalogue.label), ...saved.map(item => item.name)])];
   byId('site-lists').replaceChildren(...names.map(name => {
     const item = document.createElement('li');
@@ -129,32 +135,64 @@ function renderLists(site) {
     return item;
   }));
   byId('no-site-lists').hidden = Boolean(names.length);
-  byId('edit-lists').hidden = !editableLists;
+  byId('edit-lists').hidden = !localViewer || !siteIdentifier(site);
 }
 
-function chooseLists() {
+async function loadEditableLists() {
+  const data = await getJson('api/site-lists', AbortSignal.timeout(5000));
+  if (!Array.isArray(data.lists)) throw new Error('List editing requires the local Explorer server.');
+  return data.lists.filter(Favourites.isPublicList);
+}
+
+async function chooseLists() {
   const site = deck[position];
-  const existing = new Set(site.categories || []);
-  const names = [...new Set([...existing, ...editableLists])];
-  names.sort((a, b) => Number(existing.has(b)) - Number(existing.has(a)) || collator.compare(Catalogue.label(a), Catalogue.label(b)));
-  listChoices = names.map(name => {
-    const row = document.createElement('label');
-    row.className = 'list-option';
-    const box = document.createElement('input');
-    box.type = 'checkbox';
-    box.value = name;
-    box.checked = box.defaultChecked = existing.has(name);
-    row.append(box, document.createTextNode(Catalogue.label(name)));
-    return { row, box };
-  });
-  listOptions.replaceChildren(...listChoices.map(({row}) => row));
-  listOptions.scrollTop = 0;
+  if (!localViewer || !site || !siteIdentifier(site)) return;
+  const request = ++listEditRequest;
+  listEditTarget = site;
+  listChoices = [];
+  listOptions.replaceChildren();
+  listOptions.hidden = true;
+  listFilter.value = '';
+  listFilter.disabled = true;
+  byId('list-no-matches').hidden = true;
   byId('list-editor-site').textContent = displayName(site);
   byId('list-edit-error').textContent = '';
-  listFilter.value = '';
-  filterLists();
+  byId('list-edit-loading').hidden = false;
   saveLists.disabled = true;
   listEditor.showModal();
+  const initialFocus = document.activeElement;
+
+  try {
+    const available = await loadEditableLists();
+    if (request !== listEditRequest || !listEditor.open) return;
+    editableLists = available;
+    const existing = new Set(site.categories || []);
+    const names = [...new Set([...existing, ...editableLists])];
+    names.sort((a, b) => Number(existing.has(b)) - Number(existing.has(a))
+      || collator.compare(Catalogue.label(a), Catalogue.label(b)));
+    listChoices = names.map(name => {
+      const row = document.createElement('label');
+      row.className = 'list-option';
+      const box = document.createElement('input');
+      box.type = 'checkbox';
+      box.value = name;
+      box.checked = box.defaultChecked = existing.has(name);
+      row.append(box, document.createTextNode(Catalogue.label(name)));
+      return { row, box };
+    });
+    listOptions.replaceChildren(...listChoices.map(({ row }) => row));
+    listOptions.hidden = false;
+    listOptions.scrollTop = 0;
+    listFilter.disabled = false;
+    filterLists();
+    if (document.activeElement === initialFocus) listFilter.focus();
+  } catch {
+    if (request === listEditRequest && listEditor.open) {
+      byId('list-edit-error').textContent = 'Could not load shared lists. Check that the local Explorer server is running, then reopen this editor.';
+    }
+  } finally {
+    if (request === listEditRequest) byId('list-edit-loading').hidden = true;
+  }
 }
 
 function filterLists() {
@@ -169,8 +207,8 @@ function filterLists() {
 
 async function saveMemberships(event) {
   event.preventDefault();
-  if (savingLists || saveLists.disabled) return;
-  const site = deck[position];
+  const site = listEditTarget;
+  if (savingLists || saveLists.disabled || !site) return;
   const changed = listChoices.map(({box}) => box).filter(box => box.defaultChecked !== box.checked);
   const add = changed.filter(box => box.checked).map(box => box.value);
   const remove = changed.filter(box => !box.checked).map(box => box.value);
@@ -189,19 +227,35 @@ async function saveMemberships(event) {
     });
     const result = await response.json().catch(() => null);
     if (!response.ok || !result) throw new Error(result?.error || 'Unable to save list changes.');
-    const currentList = list.value;
+    const id = siteIdentifier(site);
     site.categories = result.categories;
     site.eras = result.eras;
+    const current = deck[position];
+    const sameSite = current && siteIdentifier(current) === id;
+    const currentList = list.value;
+    if (sameSite) {
+      current.categories = result.categories;
+      current.eras = result.eras;
+      showSite(false);
+    }
+
+    let notice = 'List memberships saved.';
+    try {
+      Catalogue.reset();
+      catalog = await Catalogue.manifest();
+      eraLabels = new Map(catalog.eras.map(era => [era.key, era.label]));
+      buildLists();
+      if (sameSite && currentList !== mapResults && deck[position] === current) {
+        const keepList = currentList.startsWith(Favourites.prefix)
+          || current.categories.includes(currentList) || (currentList === unlisted && !current.categories.length);
+        list.value = keepList ? currentList : (current.categories[0] || unlisted);
+        await selectList(id);
+      }
+    } catch {
+      notice = 'List memberships saved. Reload the viewer to refresh the collection.';
+    }
     listEditor.close();
-    Catalogue.reset();
-    catalog = await Catalogue.manifest();
-    buildLists();
-    const keepList = currentList === mapResults || currentList.startsWith(Favourites.prefix)
-      || site.categories.includes(currentList) || (currentList === unlisted && !site.categories.length);
-    list.value = keepList ? currentList : (site.categories[0] || unlisted);
-    if (currentList === mapResults) showSite(false);
-    else await selectList(siteIdentifier(site));
-    byId('lists-status').textContent = 'List memberships saved.';
+    if (deck[position] && siteIdentifier(deck[position]) === id) byId('lists-status').textContent = notice;
   } catch (error) {
     byId('list-edit-error').textContent = error.message || 'Unable to save list changes.';
   } finally {
@@ -498,11 +552,10 @@ async function load() {
   try {
     const [data, local] = await Promise.all([
       Catalogue.manifest(),
-      ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
-        ? getJson('api/site-lists').catch(() => null) : null,
+      localViewer ? loadEditableLists().catch(() => null) : null,
     ]);
     catalog = data;
-    editableLists = Array.isArray(local?.lists) ? local.lists.filter(Favourites.isPublicList) : null;
+    editableLists = local;
     eraLabels = new Map(data.eras.map(era => [era.key, era.label]));
     buildLists();
     await openRequested();
@@ -528,13 +581,17 @@ Favourites.subscribe(state => {
   } else if (pendingPrivateList && state.signedIn && !site) {
     status.textContent = 'This favourite list is unavailable.';
   } else if (chosen.startsWith(Favourites.prefix)) {
+    const member = state.lists.find(item => Favourites.prefix + item.id === chosen);
+    if (site && member && !favouriteContains(member, site)) {
+      list.value = site.categories[0] || unlisted;
+    }
     selectList(site ? siteIdentifier(site) : '');
   } else if (site) {
     renderLists(site);
   }
 });
 byId('save-favourite').addEventListener('click', () => {
-  if (deck[position]) Favourites.open(siteIdentifier(deck[position]));
+  if (deck[position]) Favourites.open(deck[position]);
 });
 list.addEventListener('change', () => { pendingPrivateList = null; selectList(); });
 previous.addEventListener('click', () => move(-1));

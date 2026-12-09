@@ -246,11 +246,13 @@ See [Google's Place Photos documentation](https://developers.google.com/maps/doc
   select Randomize to shuffle the current list. The address bar tracks both the
   list and the site, so copying the URL shares the site you're viewing. A
   list-only link such as `viewer.html?list=favourite+stepwells` still opens the list.
-  **Lists** shows every membership for the site. On the local Python server,
-  use **Edit lists** to add or remove memberships and save them in
-  `site_memberships.json`. Sites removed from every list are available under
-  **Unlisted sites**. Publish membership edits by committing that file and
-  the rebuilt `processed/` data.
+  **Lists** shows the site's shared collections and your private favourites.
+  On the local Python server, use **Edit shared lists** to add or remove
+  memberships. These changes are saved in `site_memberships.json`. Sites
+  removed from all shared lists are available under **Unlisted sites**.
+  Use **Edit favourite lists** with Google sign-in to manage the site's
+  memberships in your private lists. Publish shared membership edits by
+  committing the overrides file and the rebuilt `processed/` data.
 - **`explorer.html`** — a terrain atlas with a searchable site list.
   Filter by list, era, or distance and switch between clustered pins and a
   heatmap. The basemap menu offers terrain, streets, and satellite imagery.

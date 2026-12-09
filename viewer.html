@@ -65,7 +65,7 @@
   }
   .links { gap: .35rem .85rem; font-size: .93rem; }
   .memberships { padding-top: .7rem; border-top: 1px solid var(--line); }
-  .membership-heading { display: flex; align-items: center; gap: .75rem; margin-bottom: .35rem; }
+  .membership-heading { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-bottom: .35rem; }
   .list-labels { display: flex; flex-wrap: wrap; gap: .35rem; list-style: none; margin: 0; padding: 0; }
   .list-labels li { border: 1px solid var(--line); border-radius: 1rem; padding: .25rem .65rem; font-size: .88rem; }
   #lists-status { font-size: .88rem; }
@@ -128,9 +128,9 @@
 <link rel="stylesheet" href="site-post.css?v=3">
 <script src="site-media.js?v=6" defer></script>
 <script src="site-post.js?v=5" defer></script>
-<script src="favourites.js?v=2" defer></script>
+<script src="favourites.js?v=3" defer></script>
 <script src="catalogue.js?v=1" defer></script>
-<script src="viewer.js?v=10" defer></script>
+<script src="viewer.js?v=11" defer></script>
 <link rel="stylesheet" href="favourites.css?v=1">
 </head>
 <body>
@@ -161,14 +161,14 @@
     <div class="site-heading">
       <div class="site-title-row">
         <h2 id="site-name" aria-live="polite"></h2>
-        <button type="button" id="save-favourite" hidden>Save to favourites</button>
         <div id="site-post-action"></div>
       </div>
       <div class="links" id="site-links"></div>
       <section class="memberships" aria-labelledby="memberships-label">
         <div class="membership-heading">
           <h3 id="memberships-label">Lists</h3>
-          <button type="button" id="edit-lists" aria-haspopup="dialog" hidden>Edit lists</button>
+          <button type="button" id="edit-lists" aria-haspopup="dialog" hidden>Edit shared lists</button>
+          <button type="button" id="save-favourite" aria-haspopup="dialog" hidden>Edit favourite lists</button>
         </div>
         <ul class="list-labels" id="site-lists"></ul>
         <p class="notice" id="no-site-lists" hidden>This site is on no lists.</p>
@@ -216,8 +216,9 @@
   </article>
   <dialog class="list-dialog" id="list-editor" aria-labelledby="list-editor-title">
     <form id="list-editor-form">
-      <h2 id="list-editor-title">Edit lists</h2>
+      <h2 id="list-editor-title">Edit shared lists</h2>
       <p id="list-editor-site"></p>
+      <p class="notice" id="list-edit-loading" role="status" hidden>Loading shared lists…</p>
       <label class="list-filter" for="list-filter">
         Find a list
         <input id="list-filter" type="search" autofocus>
