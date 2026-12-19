@@ -1,6 +1,7 @@
 'use strict';
 
 const xatraBasemaps = new Map([
+  ['timeline', 'Xatra · Timeline (600 BCE–1947 CE)'],
   ['nations_indic', 'Xatra · Ancient nations'],
   ['admin_india_2', 'Xatra · Districts'],
 ]);

@@ -27,6 +27,7 @@ import urllib.parse
 import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from browse_addresses import osm_address  # noqa: E402
 from convert import atomic_write_json  # noqa: E402
 
 EXTERNAL_DIR = "external"
@@ -92,8 +93,10 @@ def to_record(el, label):
     extra = {k: v for k, v in tags.items() if k in
              ("historic", "denomination", "heritage", "archaeological_site", "man_made",
               "start_date", "place", "boundary")}
+    address = osm_address(tags)
     return {
         "name": name,
+        **({"address": address} if address else {}),
         "lat": lat,
         "lng": lng,
         "url": f"https://www.google.com/maps?q={lat},{lng}",

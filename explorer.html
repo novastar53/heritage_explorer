@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous" />
 <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" integrity="sha384-pmjIAcz2bAn0xukfxADbZIb3t8oRT9Sv0rvO+BR5Csr6Dhqq+nZs59P0pPKQJkEV" crossorigin="anonymous" />
 <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" integrity="sha384-wgw+aLYNQ7dlhK47ZPK7FRACiq7ROZwgFNg0m04avm4CaXS+Z9Y7nMu8yNjBKYC+" crossorigin="anonymous" />
-<link rel="stylesheet" href="explorer.css?v=6">
+<link rel="stylesheet" href="explorer.css?v=7">
 <link rel="stylesheet" href="site-post.css?v=3">
 <script src="local-review.js?v=1" defer></script>
 <link rel="stylesheet" href="favourites.css?v=1">
@@ -28,8 +28,8 @@
   <aside class="sidebar" aria-label="Find heritage sites">
     <section class="filters">
       <h1>Explore sites</h1>
-      <label class="field">Search sites
-        <input id="search" type="search" placeholder="e.g. Agra Fort or Mysuru">
+      <label class="field">Search by name or address
+        <input id="search" type="search" placeholder="e.g. stepwell, Patan, Gujarat">
       </label>
       <button id="searchScope" type="button" hidden></button>
       <label class="field">Historical era
@@ -100,6 +100,28 @@
       </details>
     </div>
 
+    <section id="timelineBar" class="timeline-bar" aria-label="Historical political timeline" hidden>
+      <div class="timeline-main">
+        <button id="timelinePlay" type="button" aria-label="Play timeline" title="Play (Space)">▶</button>
+        <button id="timelinePrev" type="button" aria-label="Previous year" title="Previous year (←)">‹</button>
+        <strong id="timelineDate">600 BCE</strong>
+        <button id="timelineNext" type="button" aria-label="Next year" title="Next year (→)">›</button>
+        <label class="field timeline-period">Period
+          <select id="timelineChapter"><option value="">Loading periods…</option></select>
+        </label>
+        <label class="layer-switch" title="Filter heritage sites to the broad era of the selected year">
+          <input id="timelineFilterSites" type="checkbox" checked> Sites
+        </label>
+        <button id="timelineClose" type="button" aria-label="Close timeline" title="Close timeline">×</button>
+      </div>
+      <div class="timeline-scrub">
+        <span>600 BCE</span>
+        <input id="timelineYear" type="range" min="-600" max="1947" step="1" value="-600" aria-label="Year (arrow keys step one year, Shift steps 25)">
+        <span>1947 CE</span>
+      </div>
+      <p id="timelineStatus" class="timeline-status" role="status"></p>
+    </section>
+
     <aside id="detailsPanel" aria-label="Site details" aria-hidden="true" inert>
       <button id="detailsClose" type="button" aria-label="Close site details">×</button>
       <div id="detailsHeading"></div>
@@ -121,9 +143,10 @@
 <script src="site-media.js?v=6"></script>
 <script src="site-post.js?v=5"></script>
 <script src="explorer-admin.js?v=2"></script>
-<script src="explorer-xatra.js?v=3"></script>
+<script src="explorer-xatra.js?v=4"></script>
+<script src="explorer-timeline.js?v=4"></script>
 <script src="favourites.js?v=2"></script>
-<script src="catalogue.js?v=1"></script>
-<script src="explorer.js?v=11"></script>
+<script src="catalogue.js?v=2"></script>
+<script src="explorer.js?v=15"></script>
 </body>
 </html>

@@ -65,9 +65,9 @@ const Catalogue = (() => {
   }
 
   function hydrate(row, data) {
-    const [_id, _pack, name, lat, lng, identity, cats, eras, note, aliases, ext_id] = row;
+    const [_id, _pack, name, lat, lng, identity, cats, eras, note, aliases, ext_id, address, area] = row;
     return { _id, _pack, name, lat, lng, identity, categories: cats.map(i => data.lists[i].key),
-      eras, note, aliases, ext_id, preview: true };
+      eras, note, aliases, ext_id, address, area, preview: true };
   }
 
   async function searchIndex() {
@@ -126,7 +126,7 @@ const Catalogue = (() => {
     benares: 'varanasi', kashi: 'varanasi', pondicherry: 'puducherry',
     tanjore: 'thanjavur', calcutta: 'kolkata', bombay: 'mumbai',
     madras: 'chennai', mandir: 'temple', masjid: 'mosque',
-    baoli: 'stepwell', baori: 'stepwell', bawdi: 'stepwell',
+    baoli: 'stepwell', baori: 'stepwell', bawdi: 'stepwell', vav: 'stepwell',
   }));
   const spelling = text => romanize(text).split(' ').map(word => (spellings.get(word) || word)
     .replace(/aa/g, 'a').replace(/ee/g, 'i').replace(/oo/g, 'u')
@@ -134,26 +134,36 @@ const Catalogue = (() => {
     .replace(/[gw]/g, char => char === 'g' ? 'k' : 'v')
     .replace(/([a-z])\1/g, '$1')).join(' ');
   const forms = new WeakMap();
+  const addressLabels = new Set([
+    'village', 'town', 'city', 'district', 'county', 'state', 'province', 'division',
+    'region', 'country', 'taluk', 'tehsil', 'pincode', 'postcode',
+  ]);
+  const padded = value => ' ' + value + ' ';
 
   function searchForms(site) {
     if (!forms.has(site)) {
       const names = [normalize(site.name), ...(site.aliases || []).map(normalize)];
-      const place = normalize(site.note);
-      const words = [names.join(' '), place].join(' ');
-      forms.set(site, { names, place, words, alternate: spelling(words) });
+      const places = [site.address, site.area, site.note].map(normalize).filter(Boolean);
+      const words = [names.join(' '), ...places].join(' ');
+      forms.set(site, { names, places: padded(places.join(' ')), words: padded(words),
+        alternate: padded(spelling(words)) });
     }
     return forms.get(site);
   }
 
-  function rank(row, query, terms, alternateTerms) {
-    const { names, place, words, alternate } = searchForms(row);
+  function rank(site, query, terms, localityTerms, alternateTerms) {
+    const { names, places, words, alternate } = searchForms(site);
     if (names[0] === query) return 0;
     if (names.includes(query)) return 1;
     if (names.some(name => name.startsWith(query + ' '))) return 2;
-    if (names.some(name => name.includes(query))) return 3;
-    if (place === query || place.includes(query)) return 4;
-    if (terms.every(term => words.includes(term))) return 5;
-    if (alternateTerms.length && alternateTerms.every(term => alternate.includes(term))) return 6;
+    if (names.some(name => padded(name).includes(padded(query)))) return 3;
+    if (places.includes(padded(query))) return 4;
+    if (terms.every(term => words.includes(' ' + term))) return 5;
+    if (localityTerms.length && localityTerms.length < terms.length
+        && localityTerms.some(term => places.includes(' ' + term))
+        && localityTerms.every(term => words.includes(' ' + term))) return 5;
+    if (names.some(name => name.includes(query))) return 6;
+    if (alternateTerms.length && alternateTerms.every(term => alternate.includes(' ' + term))) return 7;
     return -1;
   }
 
@@ -161,10 +171,11 @@ const Catalogue = (() => {
     const query = normalize(text);
     if (!query) return [];
     const terms = query.split(' ');
-    const alternate = spelling(query).split(' ').filter(Boolean);
-    const results = Array.from({ length: 7 }, () => []);
+    const localityTerms = terms.filter(term => !addressLabels.has(term));
+    const alternate = spelling((localityTerms.length ? localityTerms : terms).join(' ')).split(' ').filter(Boolean);
+    const results = Array.from({ length: 8 }, () => []);
     for (const site of await searchIndex()) {
-      const score = rank(site, query, terms, alternate);
+      const score = rank(site, query, terms, localityTerms, alternate);
       if (score >= 0) results[score].push(site);
     }
     const collator = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true });

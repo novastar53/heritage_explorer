@@ -5,7 +5,9 @@ const map = L.map('map', { zoomControl: false, maxZoom: 19, zoomSnap: 0.25, zoom
 L.control.zoom({ position: 'bottomright' }).addTo(map);
 L.control.scale({ imperial: false }).addTo(map);
 new ResizeObserver(() => map.invalidateSize({ pan: false })).observe(map.getContainer());
-for (const [name, order] of Object.entries({ xatraShapes: 310, adminHighlight: 320, riversPane: 330, xatraLabels: 340 })) {
+for (const [name, order] of Object.entries({
+  xatraShapes: 310, timelineShapes: 315, adminHighlight: 320, riversPane: 330, xatraLabels: 340, timelineLabels: 342,
+})) {
   const pane = map.createPane(name);
   pane.style.zIndex = order;
   pane.style.pointerEvents = 'none';
@@ -17,6 +19,7 @@ const streetFallback = {
 };
 const basemaps = new Map();
 let baseLayer, riversLayer, riverLabels, xatraLayer, adminHighlight;
+let timeline = null;
 const loadedXatraBasemaps = new Map();
 let basemapRequest = 0;
 let defaultBasemap = '';
@@ -92,10 +95,13 @@ const HEAT_DEFAULTS = { r: '14', b: '10', s: '1', o: '0.85' };
 function parseUrlState() {
   const p = new URLSearchParams(location.hash.slice(1));
   const v = (p.get('v') || '').match(/^(\d+(?:\.\d+)?)\/(-?[\d.]+),(-?[\d.]+)$/);
+  const rawYear = p.get('year');
+  const parsedYear = rawYear !== null && rawYear.trim() !== '' ? Number(rawYear) : null;
   return {
     cats: p.has('cats') ? new Set(p.get('cats').split(',').filter(Boolean)) : null,
     q: p.get('q') || '', outside: p.get('outside') === '1',
     era: p.get('era') || 'all',
+    year: Number.isInteger(parsedYear) ? parsedYear : null,
     mode: p.get('mode') || 'markers',
     weight: p.get('weight') || 'uniform',
     sliders: { r: p.get('r'), b: p.get('b'), s: p.get('s'), o: p.get('o') },
@@ -131,7 +137,7 @@ if (urlState.mapOpacity !== null && !isNaN(Number(urlState.mapOpacity))) mapOpac
 function applyMapOpacity() {
   // The map's own annotations: region fills, boundaries, names and rivers.
   // Site markers and the heatmap follow the heat Opacity setting instead.
-  for (const pane of ['xatraShapes', 'xatraLabels', 'riversPane', 'adminHighlight']) {
+  for (const pane of ['xatraShapes', 'xatraLabels', 'timelineShapes', 'timelineLabels', 'riversPane', 'adminHighlight']) {
     map.getPane(pane).style.opacity = mapOpacityInput.value;
   }
 }
@@ -139,6 +145,7 @@ applyMapOpacity();
 
 function showTiles() {
   const requested = basemapSelect.value;
+  // The timeline draws over the default physical map, never over another Xatra layer.
   const selected = xatraBasemaps.has(requested) ? defaultBasemap : requested;
   const detail = selected === 'Terrain' && map.getZoom() > 9 && basemaps.has('Street map');
   const next = basemaps.get(detail ? 'Street map' : selected);
@@ -188,6 +195,11 @@ async function showBasemap() {
   updateRivers();
   basemapStatus.hidden = true;
   adminFilter.setBasemap(key);
+  if (key === 'timeline') {
+    await timeline?.setEnabled(true);
+    return;
+  }
+  timeline?.setEnabled(false);
   if (!xatraBasemaps.has(key)) return;
   basemapStatus.hidden = false;
   basemapStatus.textContent = 'Loading the Xatra map…';
@@ -244,7 +256,9 @@ function installAtlas(payload) {
   }
   defaultBasemap = options.find(option => option.default)?.name || options[0].name;
   for (const [key, name] of xatraBasemaps) basemapSelect.append(new Option(name, key));
-  basemapSelect.value = basemaps.has(urlState.basemap) || xatraBasemaps.has(urlState.basemap) ? urlState.basemap : defaultBasemap;
+  basemapSelect.value = basemaps.has(urlState.basemap) || xatraBasemaps.has(urlState.basemap)
+    ? urlState.basemap
+    : urlState.year !== null ? 'timeline' : defaultBasemap;
   basemapSelect.disabled = false;
   showBasemap();
   if (!payload) return;
@@ -272,7 +286,7 @@ basemapSelect.addEventListener('change', () => { showBasemap(); syncUrl(); });
 riversCheckbox.addEventListener('change', () => { updateRivers(); syncUrl(); });
 mapOpacityInput.addEventListener('input', () => { applyMapOpacity(); syncUrlSoon(); });
 map.on('zoomend', () => { showTiles(); updateRivers(); });
-map.on('moveend', () => xatraLayer?.updateLabels(map));
+map.on('moveend', () => { xatraLayer?.updateLabels(map); timeline?.updateLabels(); });
 fetch('atlas.json')
   .then(response => response.ok ? response.json() : null)
   .catch(() => null)
@@ -287,6 +301,7 @@ function syncUrl() {
   if (q) p.set('q', q);
   if (q && includeOutside) p.set('outside', '1');
   if (eraSel.value !== 'all') p.set('era', eraSel.value);
+  if (timeline?.enabled) p.set('year', String(timeline.year));
   if (displayMode.value !== 'markers') p.set('mode', displayMode.value);
   if (weightMode.value !== 'uniform') p.set('weight', weightMode.value);
   [['r', radiusInput], ['b', blurInput], ['s', scaleInput], ['o', heatOpacity]].forEach(([k, el]) => {
@@ -363,7 +378,12 @@ function showMoreResults() {
     const label = document.createElement('span');
     label.className = 'site-category';
     label.textContent = Catalogue.label(category);
-    if (site.preview && site.note && site.note.length <= 65) label.textContent += ' · ' + site.note;
+    if (site.preview) {
+      const recorded = site.address || (site.note && site.note.length <= 65 ? site.note : '');
+      const parts = [recorded, site.area].filter(Boolean).join(', ').split(/,\s*/);
+      const location = [...new Map(parts.filter(Boolean).map(part => [part.toLowerCase(), part])).values()].join(', ');
+      if (location) label.textContent += ' · ' + location;
+    }
     button.append(dot, name, label);
     button.addEventListener('click', () => {
       map.setView([site.lat, site.lng], Math.max(map.getZoom(), 13));
@@ -779,6 +799,24 @@ function buildEraOptions(eras) {
   if ([...eraSel.options].some(o => o.value === urlState.era)) eraSel.value = urlState.era;
 }
 
+timeline = XatraTimeline.create({
+  map,
+  escapeHtml,
+  initialYear: urlState.year ?? -600,
+  onChange({ enabled, era }) {
+    if (enabled && era !== 'all' && eraSel.value !== era && [...eraSel.options].some(o => o.value === era)) {
+      eraSel.value = era;
+      rebuild(false);
+    }
+    syncUrl();
+  },
+  onClose() {
+    basemapSelect.value = defaultBasemap;
+    showBasemap();
+    syncUrl();
+  },
+});
+
 Catalogue.manifest()
   .then(data => {
     catalog = data;
@@ -795,6 +833,8 @@ Catalogue.manifest()
       if (urlState.sliders[k] !== null && !isNaN(Number(urlState.sliders[k]))) el.value = urlState.sliders[k];
     });
     buildEraOptions(data.eras);
+    // Re-apply the timeline's era filter now that era options exist.
+    if (timeline.enabled) timeline.setYear(timeline.year);
 
     buildCatPanel();
     rebuild(false);

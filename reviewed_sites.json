@@ -1619,5 +1619,332 @@
       "url": "https://www.google.com/maps/search/?api=1&query=26.0383256%2C86.0594029&query_place_id=ChIJWzySswPD7TkRwr1BPhNg5JQ"
     },
     "site_id": "a6c595f87201a1072a40c5cd"
+  },
+  "79f6b26532dc1fe69d8bcdae": {
+    "category": "old hindu temples",
+    "record": {
+      "name": "Kesarinath Digambar Jain Mandir",
+      "lat": 21.1091046,
+      "lng": 76.6109334,
+      "source_url": "",
+      "source_label": "Google Maps",
+      "google_place_id": "ChIJm89htT1l1zsRTvKKuxyefWY",
+      "url": "https://www.google.com/maps/search/?api=1&query=21.1091046%2C76.6109334&query_place_id=ChIJm89htT1l1zsRTvKKuxyefWY"
+    },
+    "site_id": "60361c11f0df308f0682eaf3"
+  },
+  "8e29f901c03ac3f578b5ca6c": {
+    "category": "old hindu temples",
+    "record": {
+      "name": "Shiri Jagannath Mandir",
+      "lat": 29.964184200000002,
+      "lng": 76.82889999999999,
+      "source_url": "",
+      "source_label": "Google Maps",
+      "google_place_id": "ChIJ7VE9CFdHDjkRcU2s481RRmE",
+      "url": "https://www.google.com/maps/search/?api=1&query=29.964184200000002%2C76.82889999999999&query_place_id=ChIJ7VE9CFdHDjkRcU2s481RRmE"
+    },
+    "site_id": "be1dda4c575fd29fca19b650"
+  },
+  "67922d76629a7223a0bb9721": {
+    "category": "forts of india",
+    "record": {
+      "name": "Kila ZaffarGarh fort",
+      "lat": 29.090265000000002,
+      "lng": 76.4274497,
+      "source_url": "",
+      "source_label": "Google Maps",
+      "google_place_id": "ChIJC1LxWiV1EjkRbTc3yrJzTQc",
+      "url": "https://www.google.com/maps/search/?api=1&query=29.090265000000002%2C76.4274497&query_place_id=ChIJC1LxWiV1EjkRbTc3yrJzTQc"
+    },
+    "site_id": "c3cf5f5f8fefb58b337376a3"
+  },
+  "f8506b6c69b29a2b76eb26f2": {
+    "category": "forts of india",
+    "record": {
+      "name": "Ranoli Fort",
+      "lat": 27.5308718,
+      "lng": 75.30259,
+      "source_url": "",
+      "source_label": "Google Maps",
+      "google_place_id": "ChIJh_od7-a_bDkRkv5dYrIl5D4",
+      "url": "https://www.google.com/maps/search/?api=1&query=27.5308718%2C75.30259&query_place_id=ChIJh_od7-a_bDkRkv5dYrIl5D4"
+    },
+    "site_id": "ea23ddb52fb610c2b5be15d9"
+  },
+  "a0869e50be8a8c6b21a06960": {
+    "category": "forts of india",
+    "record": {
+      "name": "Patoda Fort",
+      "lat": 27.721447899999998,
+      "lng": 74.9245899,
+      "source_url": "",
+      "source_label": "Google Maps",
+      "google_place_id": "ChIJrQVzJV5WazkRrDfcKUUXgJs",
+      "url": "https://www.google.com/maps/search/?api=1&query=27.721447899999998%2C74.9245899&query_place_id=ChIJrQVzJV5WazkRrDfcKUUXgJs"
+    },
+    "site_id": "41c4ed9786414de21e199233"
+  },
+  "c9b198c0eb60b2f22ae215f1": {
+    "category": "forts of india",
+    "record": {
+      "name": "Bheru ji mandir in dhabhai fort",
+      "lat": 28.043661699999998,
+      "lng": 75.2721741,
+      "source_url": "",
+      "source_label": "Google Maps",
+      "google_place_id": "ChIJcc3Xga1JEzkRRMAA2HIR2ug",
+      "url": "https://www.google.com/maps/search/?api=1&query=28.043661699999998%2C75.2721741&query_place_id=ChIJcc3Xga1JEzkRRMAA2HIR2ug"
+    },
+    "site_id": "7eaaf3c80e4389ff6832a5ca"
+  },
+  "9d0c4a70ea589726e841055c": {
+    "category": "forts of india",
+    "record": {
+      "name": "Chandsina Fort",
+      "lat": 29.2933918,
+      "lng": 77.66448390000001,
+      "source_url": "",
+      "source_label": "Google Maps",
+      "google_place_id": "ChIJ90iPJlgTDDkRue1ccSb4RLA",
+      "url": "https://www.google.com/maps/search/?api=1&query=29.2933918%2C77.66448390000001&query_place_id=ChIJ90iPJlgTDDkRue1ccSb4RLA"
+    },
+    "site_id": "49979111257c1f2de4bad5d4"
+  },
+  "14619d182442e7740d594c04": {
+    "category": "palaces of india",
+    "record": {
+      "name": "Chandsina Fort",
+      "lat": 29.2933918,
+      "lng": 77.66448390000001,
+      "source_url": "",
+      "source_label": "Google Maps",
+      "google_place_id": "ChIJ90iPJlgTDDkRue1ccSb4RLA",
+      "url": "https://www.google.com/maps/search/?api=1&query=29.2933918%2C77.66448390000001&query_place_id=ChIJ90iPJlgTDDkRue1ccSb4RLA"
+    },
+    "site_id": "49979111257c1f2de4bad5d4"
+  },
+  "8d0379306508eaf700c5fedf": {
+    "category": "forts of india",
+    "record": {
+      "name": "Bada Darwaza, Kot Fort, Abdullapur",
+      "lat": 28.99015,
+      "lng": 77.7639177,
+      "source_url": "",
+      "source_label": "Google Maps",
+      "google_place_id": "ChIJg7zt2GF7DDkRxnmtR4weZbA",
+      "url": "https://www.google.com/maps/search/?api=1&query=28.99015%2C77.7639177&query_place_id=ChIJg7zt2GF7DDkRxnmtR4weZbA"
+    },
+    "site_id": "6467aa80611088a47577bafa"
+  },
+  "6e8c43729d6557c003939544": {
+    "category": "palaces of india",
+    "record": {
+      "name": "Rang Mahal",
+      "lat": 29.3261589,
+      "lng": 77.8487821,
+      "source_url": "",
+      "source_label": "Google Maps",
+      "google_place_id": "ChIJP81n96oJDDkRmlZoL9l4bxE",
+      "url": "https://www.google.com/maps/search/?api=1&query=29.3261589%2C77.8487821&query_place_id=ChIJP81n96oJDDkRmlZoL9l4bxE"
+    },
+    "site_id": "f950cdb18186bbf71f7458c9"
+  },
+  "cb5ab637820b85c5f19d9422": {
+    "category": "forts of india",
+    "record": {
+      "name": "Khariya bara fort",
+      "lat": 27.6837561,
+      "lng": 74.7259308,
+      "source_url": "",
+      "source_label": "Google Maps",
+      "google_place_id": "ChIJvZ5NfD5PazkRT9zPyPmHgBg",
+      "url": "https://www.google.com/maps/search/?api=1&query=27.6837561%2C74.7259308&query_place_id=ChIJvZ5NfD5PazkRT9zPyPmHgBg"
+    },
+    "site_id": "604ede5b48147109806a656f"
+  },
+  "ec54063de8424d5d59c43d19": {
+    "category": "forts of india",
+    "record": {
+      "name": "Sarwari fort",
+      "lat": 27.4638477,
+      "lng": 74.9150657,
+      "source_url": "",
+      "source_label": "Google Maps",
+      "google_place_id": "ChIJsWb5m2lhazkRy5b223_5kVo",
+      "url": "https://www.google.com/maps/search/?api=1&query=27.4638477%2C74.9150657&query_place_id=ChIJsWb5m2lhazkRy5b223_5kVo"
+    },
+    "site_id": "fdb710f0c4014a86e4f5b6d4"
+  },
+  "6a1098a2c01344a2e334ecbf": {
+    "category": "palaces of india",
+    "record": {
+      "name": "Sarwari fort",
+      "lat": 27.4638477,
+      "lng": 74.9150657,
+      "source_url": "",
+      "source_label": "Google Maps",
+      "google_place_id": "ChIJsWb5m2lhazkRy5b223_5kVo",
+      "url": "https://www.google.com/maps/search/?api=1&query=27.4638477%2C74.9150657&query_place_id=ChIJsWb5m2lhazkRy5b223_5kVo"
+    },
+    "site_id": "fdb710f0c4014a86e4f5b6d4"
+  },
+  "a805187cb65848a6e36c4f60": {
+    "category": "forts of india",
+    "record": {
+      "name": "Kharesh fort",
+      "lat": 27.2672386,
+      "lng": 74.5328851,
+      "source_url": "",
+      "source_label": "Google Maps",
+      "google_place_id": "ChIJTX0KDgATazkRSC96BnO48JY",
+      "url": "https://www.google.com/maps/search/?api=1&query=27.2672386%2C74.5328851&query_place_id=ChIJTX0KDgATazkRSC96BnO48JY"
+    },
+    "site_id": "ccf60c226d736ddccbaa00d4"
+  },
+  "f85ddc2aee3cbd5e32f13238": {
+    "category": "palaces of india",
+    "record": {
+      "name": "Kharesh fort",
+      "lat": 27.2672386,
+      "lng": 74.5328851,
+      "source_url": "",
+      "source_label": "Google Maps",
+      "google_place_id": "ChIJTX0KDgATazkRSC96BnO48JY",
+      "url": "https://www.google.com/maps/search/?api=1&query=27.2672386%2C74.5328851&query_place_id=ChIJTX0KDgATazkRSC96BnO48JY"
+    },
+    "site_id": "ccf60c226d736ddccbaa00d4"
+  },
+  "f1534c5f12c4113add52efe9": {
+    "category": "forts of india",
+    "record": {
+      "name": "Nimbi khurd fort",
+      "lat": 27.337648899999998,
+      "lng": 74.62783,
+      "source_url": "",
+      "source_label": "Google Maps",
+      "google_place_id": "ChIJLSI7OjNtazkRwDEyoQPAhXM",
+      "url": "https://www.google.com/maps/search/?api=1&query=27.337648899999998%2C74.62783&query_place_id=ChIJLSI7OjNtazkRwDEyoQPAhXM"
+    },
+    "site_id": "f883c91648385646abbef0c6"
+  },
+  "6bc43356e77291c234a760ab": {
+    "category": "palaces of india",
+    "record": {
+      "name": "Nimbi khurd fort",
+      "lat": 27.337648899999998,
+      "lng": 74.62783,
+      "source_url": "",
+      "source_label": "Google Maps",
+      "google_place_id": "ChIJLSI7OjNtazkRwDEyoQPAhXM",
+      "url": "https://www.google.com/maps/search/?api=1&query=27.337648899999998%2C74.62783&query_place_id=ChIJLSI7OjNtazkRwDEyoQPAhXM"
+    },
+    "site_id": "f883c91648385646abbef0c6"
+  },
+  "2e5097c510eb72c1784f7ef5": {
+    "category": "forts of india",
+    "record": {
+      "name": "Bawadi Fort",
+      "lat": 27.3000051,
+      "lng": 74.7862708,
+      "source_url": "",
+      "source_label": "Google Maps",
+      "google_place_id": "ChIJjSEL_mNlazkR-mYs70fIGmA",
+      "url": "https://www.google.com/maps/search/?api=1&query=27.3000051%2C74.7862708&query_place_id=ChIJjSEL_mNlazkR-mYs70fIGmA"
+    },
+    "site_id": "74ad438a7e9881b31a014f45"
+  },
+  "d5f3678e9312cdffba9e6f21": {
+    "category": "palaces of india",
+    "record": {
+      "name": "Bawadi Fort",
+      "lat": 27.3000051,
+      "lng": 74.7862708,
+      "source_url": "",
+      "source_label": "Google Maps",
+      "google_place_id": "ChIJjSEL_mNlazkR-mYs70fIGmA",
+      "url": "https://www.google.com/maps/search/?api=1&query=27.3000051%2C74.7862708&query_place_id=ChIJjSEL_mNlazkR-mYs70fIGmA"
+    },
+    "site_id": "74ad438a7e9881b31a014f45"
+  },
+  "6e15c63aa92053f2bc9cf5c0": {
+    "category": "forts of india",
+    "record": {
+      "name": "Jagat Vilas Fort Banthadi",
+      "lat": 27.26948677623716,
+      "lng": 74.34382299552671,
+      "note": "",
+      "source_label": "Manual entry",
+      "source_url": "",
+      "url": "https://www.google.com/maps?q=27.26948677623716,74.34382299552671",
+      "ext_id": "manual:18a569fb106f75b1c4a37042"
+    },
+    "site_id": "manual:18a569fb106f75b1c4a37042"
+  },
+  "0c4a78d5f62f348b4a416b37": {
+    "category": "palaces of india",
+    "record": {
+      "name": "Jagat Vilas Fort Banthadi",
+      "lat": 27.26948677623716,
+      "lng": 74.34382299552671,
+      "note": "",
+      "source_label": "Manual entry",
+      "source_url": "",
+      "url": "https://www.google.com/maps?q=27.26948677623716,74.34382299552671",
+      "ext_id": "manual:18a569fb106f75b1c4a37042"
+    },
+    "site_id": "manual:18a569fb106f75b1c4a37042"
+  },
+  "02ed437891ab73675424032d": {
+    "category": "stepwells",
+    "record": {
+      "name": "Suraj Kund",
+      "lat": 27.588400099999998,
+      "lng": 76.59213199999999,
+      "source_url": "",
+      "source_label": "Google Maps",
+      "google_place_id": "ChIJOUuyA9mZcjkRJUJhfTApRrk",
+      "url": "https://www.google.com/maps/search/?api=1&query=27.588400099999998%2C76.59213199999999&query_place_id=ChIJOUuyA9mZcjkRJUJhfTApRrk"
+    },
+    "site_id": "f926420556b4da58b00452d5"
+  },
+  "0f9104c55c41127fc71af5d5": {
+    "category": "old hindu temples",
+    "record": {
+      "name": "Govind dev Temple",
+      "lat": 27.2339998,
+      "lng": 76.6237567,
+      "source_url": "",
+      "source_label": "Google Maps",
+      "google_place_id": "ChIJO2M-zCB9cjkRrUwXtHC9Qs4",
+      "url": "https://www.google.com/maps/search/?api=1&query=27.2339998%2C76.6237567&query_place_id=ChIJO2M-zCB9cjkRrUwXtHC9Qs4"
+    },
+    "site_id": "d9ce569361bdd919542e4bdd"
+  },
+  "149235eb2e44cf623c48bd0d": {
+    "category": "old hindu temples",
+    "record": {
+      "name": "shri Charin dham hanuman temple",
+      "lat": 27.245165399999998,
+      "lng": 76.63654799999999,
+      "source_url": "",
+      "source_label": "Google Maps",
+      "google_place_id": "ChIJ0cRzDjJ9cjkRgYgsYNqjXP8",
+      "url": "https://www.google.com/maps/search/?api=1&query=27.245165399999998%2C76.63654799999999&query_place_id=ChIJ0cRzDjJ9cjkRgYgsYNqjXP8"
+    },
+    "site_id": "df0c620350f26bf333d25672"
+  },
+  "e9391a0715acc09644115489": {
+    "category": "old mosques in india",
+    "record": {
+      "name": "Akbari Masjid اکبری مسجد",
+      "lat": 25.0563404,
+      "lng": 87.831774,
+      "source_url": "",
+      "source_label": "Google Maps",
+      "google_place_id": "ChIJubuMFGuN-jkRH9D5A-g4Z6w",
+      "url": "https://www.google.com/maps/search/?api=1&query=25.0563404%2C87.831774&query_place_id=ChIJubuMFGuN-jkRH9D5A-g4Z6w"
+    },
+    "site_id": "60dbefa5060c5088fb55457e"
   }
 }
