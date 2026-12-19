@@ -9,6 +9,10 @@ from pathlib import Path
 import re
 from urllib.parse import unquote
 
+from browse_addresses import boundary_indexes, recorded_address
+
+BOUNDARIES = Path(__file__).resolve().parent / "admin-boundaries"
+
 
 def json_bytes(value):
     return json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
@@ -60,6 +64,8 @@ def build_browse_data(processed, sites, curated, eras):
     packs = defaultdict(list)
     list_packs = defaultdict(set)
     search = []
+    districts, regions = boundary_indexes(BOUNDARIES)
+    areas = {}
     cells = defaultdict(list)
     for index, site in enumerate(sites):
         memberships = site["categories"] or [""]
@@ -75,10 +81,16 @@ def build_browse_data(processed, sites, curated, eras):
             f"{lat:.4f},{lng:.4f}" if mapped(site) else site.get("google_place_id", ""))
         category_ids = [list_ids[name] for name in site["categories"]]
         projection = [index, pack, site.get("name"), lat, lng, identity, category_ids]
-        search.append([*projection, site.get("eras", []), (site.get("address") or site.get("note") or "")[:200],
-                       search_names(site), site.get("ext_id") if site.get("ext_id") != identity else None])
+        area = ""
         if mapped(site):
+            point = (lng, lat)
+            if point not in areas:
+                areas[point] = districts.find(*point) or regions.find(*point)
+            area = areas[point]
             cells[f"{math.floor(lat / 2)},{math.floor(lng / 2)}"].append(projection)
+        search.append([*projection, site.get("eras", []), (site.get("note") or "")[:200],
+                       search_names(site), site.get("ext_id") if site.get("ext_id") != identity else None,
+                       recorded_address(site), area])
 
     active = set()
 

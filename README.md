@@ -43,8 +43,11 @@ selected lists, and the search and nearby panels load their indexes on demand.
 Run `python browse_data.py` to regenerate these files from an existing merged
 catalogue. Include `processed/browse/` when publishing a catalogue update.
 
-Search ranks site names, aliases, alternative spellings and recorded locality
-text. Use **Include … outside filters** to search across the map's current
+Search matches names, aliases, and recorded addresses and localities. It also
+indexes districts or local subdivisions, regions, and countries from the map's
+geoBoundaries files. A query can combine site and address terms, such as
+`stepwell, Patan, Gujarat`. The built search index works on GitHub Pages.
+Use **Include … outside filters** to search across the map's current
 filter settings. Choose **Browse these results** to open the current results
 in the Site Viewer. The selection and its return view are kept in the browser
 tab. Expand **What’s nearby?** from a site's details to see other mapped sites
@@ -292,6 +295,36 @@ country file in `admin-boundaries/`. Applicable Open Database License data
 remain available there under the [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
 `build_admin_boundaries.py` regenerates the files from the source GeoJSON and
 metadata using Shapely 2.1+.
+
+### Political timeline
+
+Choose **Xatra · Timeline (600 BCE–1947 CE)** from the **Basemap** menu to
+scrub through Xatra's political atlas of India, just like
+[xatra.indike.org/india](https://xatra.indike.org/india#-600). You can drag the
+year slider, pick one of the 48 named periods, step year by year (arrow keys;
+hold Shift for 25 years), or press Play (Space). Kingdoms, vassals, contested
+claims and capital cities update for the chosen year over the physical map,
+replacing any other historical basemap. Click open territory to see the ruling polity, its reigning rulers and
+historical note, with a link to open the same year on Xatra. Close the timeline
+bar to return to the default basemap.
+
+With **Sites** checked (the default), the timeline also syncs the sidebar's
+historical-era filter as you cross into ancient (–600 CE), early medieval
+(600–1200), late medieval (1200–1750), or colonial (1750–1947) years. The
+selected year is saved in the URL hash (`&base=timeline&year=-250`) so timeline
+views can be shared.
+
+The timeline reads `processed/xatra-timeline.json.gz`, compiled from the atlas
+embedded in Xatra's published `/india` page and loaded only when the timeline
+is enabled. To refresh it after Xatra updates the atlas:
+
+```bash
+python3 build_xatra_timeline.py
+```
+
+Political atlas data: [Xatra by Indike](https://xatra.indike.org/india) and
+[srajma/xatra-data](https://huggingface.co/datasets/srajma/xatra-data)
+(CC BY 4.0); base boundaries from GADM 4.1.
 
 To rebuild the geographic layers, use Python 3.12 or later.
 

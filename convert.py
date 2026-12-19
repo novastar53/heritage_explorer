@@ -23,6 +23,7 @@ import random
 from pathlib import Path
 import asyncio
 
+from browse_addresses import ADDRESS_FIELDS, address_text
 from browse_data import build_browse_data
 
 MAX_CONCURRENT = 8   # be polite; Google Maps will throttle aggressive scraping
@@ -445,6 +446,8 @@ def merge_processed():
         for f in ('note', 'tags'):
             if not target.get(f) and rec.get(f):
                 target[f] = rec[f]
+        if address := address_text([target.get('address'), *(rec.get(field) for field in ADDRESS_FIELDS)]):
+            target['address'] = address
         if rec.get('name') and rec['name'] != target['name']:
             aliases = target.setdefault('aliases', [])
             if rec['name'] not in aliases:
@@ -487,6 +490,8 @@ def merge_processed():
         for f in ('ext_id', 'source_label', 'google_place_id'):
             if rec.get(f):
                 new[f] = rec[f]
+        if address := address_text(rec.get(field) for field in ADDRESS_FIELDS):
+            new['address'] = address
         if safe_http_url(rec.get('source_url')):
             new['source_url'] = safe_http_url(rec['source_url'])
         merged[key] = new
